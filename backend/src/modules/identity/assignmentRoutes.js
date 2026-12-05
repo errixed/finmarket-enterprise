@@ -47,7 +47,14 @@ assignmentRoutes.get(
     ),
     assignmentController.listAssignments
 );
-
+assignmentRoutes.get(
+    "/history",
+    authorizeRoles(
+        ROLES.ADVISOR,
+        ROLES.MARKETING_SPECIALIST
+    ),
+    assignmentController.listRelationships
+);
 assignmentRoutes.delete(
     "/:id",
     authorizeRoles(ROLES.ADVISOR),

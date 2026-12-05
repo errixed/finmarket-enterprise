@@ -263,7 +263,17 @@ const createFixtureSet = async () => {
         marketingConsent: true
     });
 
-    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const createUserToken = (
+        user,
+        expiresAt = Math.floor(Date.now() / 1000) + 3600
+    ) => {
+        return signJwt({
+            sub: String(user._id),
+            role: user.role,
+            tokenVersion: user.tokenVersion ?? 0,
+            exp: expiresAt
+        });
+    };
 
     return {
         advisorUser,
@@ -284,18 +294,22 @@ const createFixtureSet = async () => {
         outOfAudienceLead,
         otherAdvisorLead,
         tokens: {
-            advisor: signJwt({ sub: String(advisorUser._id), exp }),
-            otherAdvisor: signJwt({ sub: String(otherAdvisorUser._id), exp }),
-            specialist: signJwt({ sub: String(specialistUser._id), exp }),
-            unassignedSpecialist: signJwt({
-                sub: String(unassignedSpecialistUser._id),
-                exp
-            }),
-            admin: signJwt({ sub: String(adminUser._id), exp }),
-            expired: signJwt({
-                sub: String(advisorUser._id),
-                exp: Math.floor(Date.now() / 1000) - 60
-            })
+            advisor: createUserToken(advisorUser),
+
+            otherAdvisor: createUserToken(otherAdvisorUser),
+
+            specialist: createUserToken(specialistUser),
+
+            unassignedSpecialist: createUserToken(
+                unassignedSpecialistUser
+            ),
+
+            admin: createUserToken(adminUser),
+
+            expired: createUserToken(
+                advisorUser,
+                Math.floor(Date.now() / 1000) - 60
+            )
         }
     };
 };

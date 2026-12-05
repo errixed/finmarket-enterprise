@@ -83,8 +83,74 @@ function signToken(user) {
         }
     );
 }
+function handleDuplicateEmail(error) {
+    if (
+        error?.code === 11000 &&
+        (
+            Object.hasOwn(error.keyPattern ?? {}, "email") ||
+            Object.hasOwn(error.keyValue ?? {}, "email")
+        )
+    ) {
+        fail(
+            "Email already registered.",
+            409,
+            "DUPLICATE_EMAIL"
+        );
+    }
 
+    throw error;
+}
 export const identityService = {
+    async getOwnAdvisorProfile(auth) {
+        if (!auth?.userId) {
+            fail(
+                "Authentication required.",
+                401,
+                "UNAUTHORIZED"
+            );
+        }
+
+        if (auth.role !== ROLES.ADVISOR) {
+            fail(
+                "Advisor access required.",
+                403,
+                "FORBIDDEN"
+            );
+        }
+
+        const user = await repository.findUserById(
+            auth.userId
+        );
+
+        if (
+            !user ||
+            !user.isActive ||
+            user.role !== ROLES.ADVISOR
+        ) {
+            fail(
+                "Account unavailable.",
+                401,
+                "UNAUTHORIZED"
+            );
+        }
+
+        const profile = await repository.findAdvisorByUserId(
+            auth.userId
+        );
+
+        if (!profile) {
+            fail(
+                "Advisor profile not found.",
+                404,
+                "NOT_FOUND"
+            );
+        }
+
+        return {
+            ...publicAdvisor(profile),
+            name: user.name
+        };
+    },
     async updateOwnAccount(data, auth) {
         if (!auth?.userId) {
             fail(
@@ -106,6 +172,17 @@ export const identityService = {
                 "Account unavailable.",
                 401,
                 "UNAUTHORIZED"
+            );
+        }
+
+        if (
+            auth.tokenVersion !== undefined &&
+            auth.tokenVersion !== (user.tokenVersion ?? 0)
+        ) {
+            fail(
+                "Authentication token is no longer valid.",
+                401,
+                "INVALID_TOKEN"
             );
         }
 
@@ -139,13 +216,20 @@ export const identityService = {
             }
         }
 
-        const updated = await repository.updateOwnAccount(
-            auth.userId,
-            input.changes,
-            input.changes.email !== undefined
-                ? user.passwordHash
-                : undefined
-        );
+        let updated;
+
+        try {
+            updated = await repository.updateOwnAccount(
+                auth.userId,
+                input.changes,
+                input.changes.email !== undefined
+                    ? user.passwordHash
+                    : undefined,
+                user.tokenVersion ?? 0
+            );
+        } catch (error) {
+            handleDuplicateEmail(error);
+        }
 
         if (!updated) {
             fail(
@@ -185,6 +269,17 @@ export const identityService = {
             );
         }
 
+        if (
+            auth.tokenVersion !== undefined &&
+            auth.tokenVersion !== (user.tokenVersion ?? 0)
+        ) {
+            fail(
+                "Authentication token is no longer valid.",
+                401,
+                "INVALID_TOKEN"
+            );
+        }
+
         const valid = await verifyPassword(
             input.currentPassword,
             user.passwordHash
@@ -205,12 +300,13 @@ export const identityService = {
         const updated = await repository.changePassword(
             auth.userId,
             user.passwordHash,
-            newHash
+            newHash,
+            user.tokenVersion ?? 0
         );
 
         if (!updated) {
             fail(
-                "Password changed by another request.",
+                "Account credentials or status changed during the request.",
                 409,
                 "PASSWORD_UPDATE_CONFLICT"
             );
@@ -239,8 +335,10 @@ export const identityService = {
             input.password
         );
 
-        const { user, advisorProfile } =
-            await runInTransaction(async session => {
+        let result;
+
+        try {
+            result = await runInTransaction(async session => {
                 const user = await repository.createUser({
                     name: input.name,
                     email: input.email,
@@ -270,13 +368,16 @@ export const identityService = {
                     advisorProfile
                 };
             });
+        } catch (error) {
+            handleDuplicateEmail(error);
+        }
 
         return {
-            user: publicUser(user),
-            advisorProfile: advisorProfile
+            user: publicUser(result.user),
+            advisorProfile: result.advisorProfile
                 ? {
-                    ...publicAdvisor(advisorProfile),
-                    name: user.name
+                    ...publicAdvisor(result.advisorProfile),
+                    name: result.user.name
                 }
                 : null
         };
@@ -377,6 +478,7 @@ export const identityService = {
         const advisorId = validId(id, "Advisor ID");
 
         if (
+            !auth?.userId ||
             auth.role !== ROLES.ADVISOR ||
             auth.advisorId !== advisorId
         ) {
@@ -389,10 +491,27 @@ export const identityService = {
 
         const changes = validateProfile(data, true);
 
+        const user = await repository.findUserById(
+            auth.userId
+        );
+
+        if (
+            !user ||
+            !user.isActive ||
+            user.role !== ROLES.ADVISOR
+        ) {
+            fail(
+                "Account unavailable.",
+                401,
+                "UNAUTHORIZED"
+            );
+        }
+
         const profile =
             await repository.updateAdvisorProfile(
                 advisorId,
-                changes
+                changes,
+                auth.userId
             );
 
         if (!profile) {
@@ -405,7 +524,7 @@ export const identityService = {
 
         return {
             ...publicAdvisor(profile),
-            name: auth.name
+            name: user.name
         };
     }
 };

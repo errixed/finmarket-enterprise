@@ -1,6 +1,17 @@
 import { identityService } from "./identityService.js";
 
 export const identityController = {
+    async getOwnAdvisorProfile(req, res) {
+        const profile =
+            await identityService.getOwnAdvisorProfile(
+                req.auth
+            );
+
+        return res.status(200).json({
+            success: true,
+            data: profile
+        });
+    },
     async updateOwnAccount(req, res) {
         const result =
             await identityService.updateOwnAccount(
