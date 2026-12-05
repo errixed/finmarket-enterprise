@@ -13,9 +13,14 @@
     "test:delivery": "node --test tests/delivery/*.test.js",
     "test:automation": "node --test tests/automation/*.test.js",
     "test:integration": "node --test tests/integration/*.test.js",
+    "test:transactions": "node --test tests/identity/transaction.test.js",
     "test:all": "node --test --test-concurrency=1",
     "validate:models": "node tests/validateModels.js",
-    "admin:provision": "node scripts/provisionAdmin.js"
+    "admin:provision": "node scripts/provisionAdmin.js",
+    "seed:dev": "node scripts/seedDevelopment.js",
+    "check:syntax": "node scripts/checkSyntax.js",
+    "test:ci": "node --test --test-concurrency=1",
+    "test:seed": "node --test tests/seed/developmentSeed.test.js"
   },
   "engines": {
     "node": ">=22"

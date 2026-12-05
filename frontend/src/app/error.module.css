@@ -1,0 +1,38 @@
+.page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-6);
+}
+
+.content {
+    width: 100%;
+    max-width: 480px;
+    padding: var(--spacing-10);
+    text-align: center;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.description {
+    margin-top: var(--spacing-3);
+    color: var(--color-text-secondary);
+}
+
+.button {
+    margin-top: var(--spacing-6);
+    padding: var(--spacing-3) var(--spacing-6);
+    color: var(--color-surface);
+    background: var(--color-primary);
+    border: none;
+    border-radius: var(--radius-md);
+    font-weight: var(--font-weight-medium);
+    transition: background var(--transition-fast);
+}
+
+.button:hover {
+    background: var(--color-primary-hover);
+}

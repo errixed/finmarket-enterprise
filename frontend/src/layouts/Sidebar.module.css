@@ -1,0 +1,132 @@
+.sidebar {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-sidebar);
+    color: #ffffff;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    min-height: var(--header-height);
+    padding: var(--spacing-4) var(--spacing-5);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.workspace {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-1);
+    padding: var(--spacing-5);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.workspace span {
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 1px;
+}
+
+.workspace strong {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+.navigation {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--spacing-4) var(--spacing-3);
+    scrollbar-width: thin;
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-1);
+    margin-bottom: var(--spacing-6);
+}
+
+.groupLabel {
+    padding: 0 var(--spacing-3);
+    margin-bottom: var(--spacing-2);
+    color: #94a3b8;
+    font-size: 10px;
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+
+.link {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+    min-height: 42px;
+    padding: 10px 12px;
+    color: #cbd5e1;
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    transition: background var(--transition-fast);
+}
+
+.link svg {
+    flex-shrink: 0;
+}
+
+.link:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.active,
+.active:hover {
+    color: #ffffff;
+    background: var(--color-primary);
+    font-weight: var(--font-weight-medium);
+}
+
+.footer {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+    padding: var(--spacing-4);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.user {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-1);
+}
+
+.user strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+.user span {
+    color: #94a3b8;
+    font-size: var(--font-size-xs);
+}

@@ -1,0 +1,82 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-6);
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: var(--spacing-8);
+}
+
+.filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: var(--spacing-4);
+    padding: var(--spacing-6);
+}
+
+.search {
+    flex: 2;
+    min-width: 200px;
+}
+
+.filter {
+    flex: 1;
+    min-width: 160px;
+}
+
+.recordName {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-1);
+}
+
+.recordName span {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+}
+
+.details {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: var(--spacing-4);
+    margin: 0;
+    font-size: var(--font-size-sm);
+}
+
+.details dt {
+    color: var(--color-text-secondary);
+}
+
+.details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .page {
+        padding: var(--spacing-4);
+    }
+
+    .filters {
+        padding: var(--spacing-4);
+    }
+
+    .search,
+    .filter {
+        flex-basis: 100%;
+        min-width: 0;
+    }
+
+    .details {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-2);
+    }
+}
