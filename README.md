@@ -60,7 +60,7 @@ The primary objectives of FinMarket-Enterprise are to:
 
 ### 2.4 Target Users and Access Roles
 
-FinMarket-Enterprise supports three primary user roles.
+FinMarket-Enterprise supports four primary user roles.
 
 | User Role | Responsibilities |
 |---|---|
@@ -185,7 +185,7 @@ Business events are recorded with unique event IDs. Enabled rules match supporte
 | Delivery | Mock providers by default; Nodemailer Gmail SMTP and Meta Graph API adapters |
 | Infrastructure | Docker Compose, NGINX 1.29 Alpine, named MongoDB volume |
 | Testing | Node.js `node:test`, Postman, GitHub Actions |
-| Frontend | React 19 / Vite scaffold; full integration is Phase III |
+| Frontend | Next.js App Router, React, TypeScript, CSS Modules |
 | Version control | Git and GitHub |
 
 Backend layering: Route → authentication/authorization → Controller → Service → Repository → Mongoose Model → MongoDB. Cross-module services and adapters coordinate business operations. The backend runs as a non-root container user.
@@ -226,45 +226,279 @@ MongoDB :27017 (internal) -> mongodb_data
 
 The current `docker-compose.yml` contains only `nginx`, `backend` and `mongodb`. MongoDB's health check initializes `rs0` if necessary and waits until the node becomes writable. There is no separate `mongo-init` service. Backend startup waits for MongoDB health; NGINX waits for backend health. The MongoDB port is not published to the host. The frontend is not served by this Compose stack.
 
-### 8.2 First-time setup
+## 8.2 Local Development Setup
 
-Prerequisites: Git, Docker Desktop or Docker Engine with Compose v2; Postman for HTTP tests. Node.js 22+ is needed only for running Node commands outside Docker.
+### 8.2.1 Prerequisites
 
-Clone the repository using its GitHub URL (repository access is required), enter the project root, then:
+- Git
+- Docker Desktop with Docker Compose
+- Node.js 24.15 or newer within the Node.js 24 release line
+- npm
+- OpenSSL
+
+### 8.2.2 Clone the repository
+
+Clone the FinMarket-Enterprise repository from GitHub.
+
+```bash
+cd finmarket-enterprise
+git checkout dev
+git pull origin dev
+```
+
+### 8.2.3 Configure the application
+
+Create the local environment file:
 
 ```bash
 cp .env.example .env
+```
+
+Generate a secure JWT signing secret:
+
+```bash
 openssl rand -hex 32
 ```
 
-On PowerShell use `Copy-Item .env.example .env`; generate a cryptographically random secret using an available secure generator. Put the generated secret into `.env` as `JWT_SECRET` (at least 32 bytes). Keep the default MongoDB replica-set URI and mock delivery providers for local tests.
+Open `.env` and replace the placeholder JWT_SECRET value
+with the generated secret.
 
-| Variable | Local setting / purpose |
-|---|---|
-| `NODE_ENV` | `development` |
-| `PORT` | `3001` (Compose fixes backend port at 3001) |
-| `NGINX_PORT` | `8080` (host-facing port) |
-| `CORS_ORIGIN` | `http://localhost:8080` |
-| `MONGO_URI` | `mongodb://mongodb:27017/finmarket_enterprise?replicaSet=rs0` |
-| `JWT_SECRET` | Generate a new secret; never commit it |
-| `JWT_EXPIRES_IN` | `1h` |
-| `JWT_ISSUER` | `finmarket-enterprise` |
-| `JWT_AUDIENCE` | `finmarket-api` |
-| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | CLI provisioning inputs; default demo email `admin@example.com`, demo password `Password123!` |
-| `DELIVERY_EMAIL_PROVIDER` | `mock` or `gmail` |
-| `DELIVERY_FACEBOOK_PROVIDER` | `mock` or `meta` |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Required for real Gmail mode |
-| `META_PAGE_ID`, `META_ACCESS_TOKEN` | Required for real Meta mode |
+The following local settings must be retained:
 
-The example Administrator password is for disposable local demonstration only. Use different strong credentials elsewhere. Keep `.env` out of Git; `.env.example` is the shareable configuration template.
-
-```bash
-docker compose up -d --build
-docker compose ps -a
-curl http://localhost:8080/api/v1/health
+```dotenv
+NODE_ENV=development
+PORT=3001
+NGINX_PORT=8080
+CORS_ORIGIN=http://localhost:8080
+MONGO_URI=mongodb://mongodb:27017/finmarket_enterprise?replicaSet=rs0
+DELIVERY_EMAIL_PROVIDER=mock
+DELIVERY_FACEBOOK_PROVIDER=mock
 ```
 
-Expected: three running healthy services and HTTP 200 with `data.database` equal to `CONNECTED`. The first startup can take longer while the replica set is elected.
+Real Gmail and Facebook credentials are not required for
+local development.
+
+Actual environment files must not be committed to Git.
+
+### 8.2.4 Build and start the application
+
+From the project root:
+
+```bash
+docker compose up -d --build --wait
+```
+
+Verify the services:
+
+```bash
+docker compose ps
+```
+
+Nginx, frontend, backend and MongoDB must report healthy.
+
+### 8.2.5 Create development records
+
+```bash
+docker compose exec \
+  -e ALLOW_DEV_SEED=true \
+  -e 'DEV_SEED_PASSWORD=Password123!' \
+  backend npm run seed:dev
+```
+
+The seed creates development accounts, advisor profiles,
+relationships, leads, templates, campaigns, mock delivery
+jobs, automation rules and simulated activity records.
+
+Existing accounts and business fixtures are preserved.
+
+The seed can be executed multiple times without creating
+duplicate fixture records.
+
+### 8.2.6 Development accounts
+
+| Email | Role | Status |
+|---|---|---|
+| admin@example.com | Administrator | Active |
+| advisor@example.com | Financial Advisor | Active |
+| advisor2@example.com | Financial Advisor | Active |
+| specialist@example.com | Marketing Specialist | Active |
+| specialist2@example.com | Marketing Specialist | Active |
+| inactive@example.com | Marketing Specialist | Inactive |
+
+Development password: `Password123!`
+
+Existing account passwords are not reset by the seed.
+Verify PasswordMatches in the seed output.
+
+These credentials are exclusively for local development
+and must not be used in production.
+
+### 8.2.7 Application URLs
+
+| Resource | URL |
+|---|---|
+| Application | http://localhost:8080 |
+| Login | http://localhost:8080/login |
+| Public advisor directory | http://localhost:8080/advisors |
+| Backend API | http://localhost:8080/api/v1 |
+| Backend health | http://localhost:8080/api/v1/health |
+| Frontend health | http://localhost:8080/health |
+
+### 8.2.8 Architecture
+
+Nginx is the public entry point.
+
+Requests beginning with /api/v1/ are forwarded to Express.
+Other application requests are forwarded to Next.js.
+
+| Service | Internal port | Published port |
+|---|---|---|
+| Nginx | 80 | 8080 |
+| Next.js | 3000 | None |
+| Express | 3001 | None |
+| MongoDB | 27017 | None |
+
+MongoDB uses a replica set to support transactions.
+Database records are persisted using a Docker volume.
+
+### 8.2.9 Active frontend development
+
+The Docker environment must remain running.
+
+Open another terminal:
+
+```bash
+cd frontend
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:3000.
+
+Local Next.js development supports hot reloading.
+
+API requests are forwarded to the Docker backend using
+the configured BACKEND_API_ORIGIN.
+
+### 8.2.10 Shared UI reference pages
+
+The following development-only pages demonstrate the
+shared UI components and approved layout patterns.
+
+- http://localhost:3000/dev-ui
+- http://localhost:3000/dev-ui/create
+- http://localhost:3000/dev-ui/edit
+
+All members must review these examples before implementing
+their assigned frontend features.
+
+The reference pages use synthetic records and do not write
+to MongoDB.
+
+They are unavailable through the production Docker gateway.
+
+Source locations:
+
+- frontend/src/components/ui/
+- frontend/src/components/examples/
+- frontend/src/layouts/
+- frontend/src/styles/
+- frontend/src/config/
+
+### 8.2.11 Rebuild a service
+
+After frontend changes:
+
+```bash
+docker compose up -d --build frontend
+```
+
+After backend changes:
+
+```bash
+docker compose up -d --build backend
+```
+
+### 8.2.12 Stop the application
+
+```bash
+docker compose down
+```
+
+MongoDB data is preserved.
+
+Do not remove Docker volumes unless permanent deletion
+of the local database is explicitly intended.
+
+### 8.2.13 Frontend tests
+
+```bash
+cd frontend
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
+
+### 8.2.14 Backend tests
+
+From the project root:
+
+```bash
+docker compose exec backend npm run check:syntax
+docker compose exec backend npm run validate:models
+```
+
+Integration tests must use isolated test databases.
+
+The primary application database must not be used by
+destructive integration tests.
+
+See docs/phaseIII/DEVELOPMENT.md for integration test
+commands and development conventions.
+
+### 8.2.15 Gateway tests
+
+With the Docker application running:
+
+```bash
+node --test scripts/testGateway.mjs
+```
+
+### 8.2.16 Complete foundation validation
+
+```bash
+./scripts/validateFoundation.sh
+```
+
+### 8.2.17 Continuous integration
+
+GitHub Actions validates backend source files, models,
+integration tests, frontend linting, TypeScript, frontend
+tests, the Next.js build, Docker startup, gateway routing,
+database persistence and dependency security.
+
+All mandatory CI checks must pass before merging.
+
+### 8.2.18 Team development
+
+The shared foundation must be obtained from dev before
+individual feature branches are created.
+
+Each member must work within the assigned feature and
+backend module directories.
+
+Shared architecture, dependencies, authentication,
+navigation, Docker, Nginx and CI changes require review
+by Member 1.
+
+See:
+
+- docs/phaseIII/DEVELOPMENT.md
+- docs/phaseIII/API_CONTRACT.md
+- docs/phaseIII/FIXTURES.md
+- docs/phaseIII/OUTBOX_CONTRACT.md
 
 ### 8.3 Provision the Administrator (once per database)
 
@@ -391,7 +625,7 @@ Same-status updates are permitted subject to validation. `SCHEDULED` requires a 
 
 ### 12.4 Delivery
 
-Channels `EMAIL` and `FACEBOOK`. Public queue body accepts `campaignId`, `channel`, `content`, optional matching `advisorId`, `leadId`, `recipientEmail`, `scheduledAt`, `idempotencyKey`. Email requires an eligible lead; content has `subject` and `body` as applicable. Facebook uses text body. Campaign must be active, channel matching, and caller authorized. Recipient address must match the lead; consent, unsubscribe state and audience membership are rechecked. Future jobs cannot be manually processed until due. Status lifecycle `PENDING → PROCESSING → SENT/FAILED`; `CANCELLED` exists in the model, and explicit retry returns eligible `FAILED` jobs to `PENDING` (up to three attempts). No public cancel endpoint. Atomic claims prevent concurrent double processing. Provider metadata distinguishes mock from actual delivery.
+Channels `EMAIL` and `FACEBOOK`. Public queue body accepts `campaignId`, `channel`, `content`, optional matching `advisorId`, `leadId`, `recipientEmail`, `scheduledAt`, `idempotencyKey`. Email requires an eligible lead; content has `subject` and `body` as applicable. Facebook uses text body. Campaign must be active, channel matching, and caller authorized. Recipient address must match the lead; consent, unsubscribe state and audience membership are rechecked. Future jobs cannot be manually processed until due. Status lifecycle `PENDING → PROCESSING → SENT/FAILED`; `CANCELLED` exists in the model, and explicit retry returns eligible `FAILED` jobs to `PENDING` (up to four attempts). No public cancel endpoint. Atomic claims prevent concurrent double processing. Provider metadata distinguishes mock from actual delivery.
 
 Real-provider adapters and rate-limit/worker options are documented in `backend/src/modules/delivery/README.md` and source. Optional runtime environment variables such as `META_GRAPH_API_VERSION`, `DELIVERY_RATE_LIMIT_MAX`, `DELIVERY_RATE_LIMIT_WINDOW_MS`, `DELIVERY_MAX_CONCURRENT_SENDS`, `DELIVERY_WORKER_INTERVAL_MS` are not all forwarded by the current Compose file; add explicit environment mappings when using them. Keep mock providers for all automated tests.
 
@@ -582,7 +816,7 @@ Register/login Advisor and Specialist; invite and accept; create consenting lead
 
 ### 14.1 Run automated backend tests
 
-Start the Docker stack first. All database-backed tests must use disposable test databases, never the application database. The following command supplies the three test URIs and mock delivery settings; suite helpers create isolated databases and clean them up. Use a test-only JWT secret.
+Start the Docker stack first. All database-backed tests must use disposable test databases, never the application database. The following command supplies the four test URIs and mock delivery settings; suite helpers create isolated databases and clean them up. Use a test-only JWT secret.
 
 ```bash
 docker compose exec \
@@ -630,7 +864,7 @@ The collection contains 241 requests across eight top-level folders: setup, Iden
 
 ### 14.3 Infrastructure verification
 
-Confirm `docker compose ps -a` shows three healthy services. Check replica set readiness, health endpoint, and data persistence after `docker compose down` followed by `docker compose up -d`. For a controlled outage test, stop MongoDB, inspect `/health` and logs, then restart MongoDB and confirm recovery. Perform destructive/fresh-volume tests using a separate disposable Compose project/database. Never delete the working volume to fix a test assertion.
+Confirm `docker compose ps -a` shows four healthy services. Check replica set readiness, health endpoint, and data persistence after `docker compose down` followed by `docker compose up -d`. For a controlled outage test, stop MongoDB, inspect `/health` and logs, then restart MongoDB and confirm recovery. Perform destructive/fresh-volume tests using a separate disposable Compose project/database. Never delete the working volume to fix a test assertion.
 
 ### 14.4 Continuous integration
 
@@ -640,7 +874,7 @@ Confirm `docker compose ps -a` shows three healthy services. Check replica set r
 
 | Area | Phase II status |
 |---|---|
-| Infrastructure | Three-service Compose, persistent MongoDB replica set, readiness and graceful shutdown |
+| Infrastructure | four-service Compose, persistent MongoDB replica set, readiness and graceful shutdown |
 | Identity | JWT, account self-service, token invalidation, fixed roles, administration and relationships |
 | Leads | Persistent owner-scoped CRM, consent and lifecycle |
 | Campaigns | Persistent campaigns/templates, scoped assignment and audience selection |

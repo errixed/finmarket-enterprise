@@ -1,0 +1,133 @@
+.container {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+    padding: var(--spacing-2);
+    color: var(--color-text);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    text-align: left;
+}
+
+.trigger:hover {
+    background: var(--color-background);
+}
+
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    color: var(--color-primary);
+    background: var(--color-info-background);
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.identity {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.identity strong {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.identity span {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.chevron {
+    color: var(--color-text-secondary);
+}
+
+.dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 50;
+    width: 260px;
+    max-width: calc(100vw - 32px);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+}
+
+.summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-1);
+    padding: var(--spacing-4);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.summary strong {
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+.summary span {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+}
+
+.links,
+.footer {
+    padding: var(--spacing-2);
+}
+
+.links a,
+.footer button {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+    width: 100%;
+    padding: 10px 12px;
+    color: var(--color-text);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+    text-align: left;
+}
+
+.links a:hover {
+    background: var(--color-background);
+}
+
+.footer {
+    border-top: 1px solid var(--color-border);
+}
+
+.footer button {
+    color: var(--color-danger);
+}
+
+.footer button:hover {
+    background: var(--color-danger-background);
+}
+
+@media (max-width: 640px) {
+    .identity,
+    .chevron {
+        display: none;
+    }
+}

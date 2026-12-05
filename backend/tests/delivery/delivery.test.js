@@ -301,7 +301,25 @@ const createFixtureSet = async () => {
 };
 
 before(async () => {
+    const uri = new URL(TEST_MONGO_URI);
+    const databaseName = uri.pathname.replace(/^\//, "");
+
+    if (!/^finmarket_[a-zA-Z0-9_]*_test$/.test(databaseName)) {
+        throw new Error(
+            "Delivery integration tests require a dedicated test database."
+        );
+    }
+
     await mongoose.connect(TEST_MONGO_URI);
+
+    if (mongoose.connection.name !== databaseName) {
+        await mongoose.disconnect();
+
+        throw new Error(
+            "Unexpected integration test database."
+        );
+    }
+
     await mongoose.connection.db.dropDatabase();
     await DeliveryJob.syncIndexes();
 
@@ -345,8 +363,21 @@ after(async () => {
         await new Promise((resolve) => server.close(resolve));
     }
     if (mongoose.connection.readyState === 1) {
-        await mongoose.connection.db.dropDatabase();
-        await mongoose.disconnect();
+        try {
+            if (
+                !/^finmarket_[a-zA-Z0-9_]*_test$/.test(
+                    mongoose.connection.name
+                )
+            ) {
+                throw new Error(
+                    "Refusing to delete a non-test database."
+                );
+            }
+
+            await mongoose.connection.db.dropDatabase();
+        } finally {
+            await mongoose.disconnect();
+        }
     }
 });
 
@@ -1053,24 +1084,24 @@ test("8.8 Contracts: works independently with mocked external contracts", async 
         findCampaignById: async (id) =>
             String(id) === mockCampaignId
                 ? {
-                      _id: mockCampaignId,
-                      advisorId: mockAdvisorId,
-                      status: "ACTIVE",
-                      channel: "EMAIL",
-                      audience: { interests: ["Retirement"], leadStatuses: ["NEW"] }
-                  }
+                    _id: mockCampaignId,
+                    advisorId: mockAdvisorId,
+                    status: "ACTIVE",
+                    channel: "EMAIL",
+                    audience: { interests: ["Retirement"], leadStatuses: ["NEW"] }
+                }
                 : null,
         findLeadById: async (id) =>
             String(id) === mockLeadId
                 ? {
-                      _id: mockLeadId,
-                      advisorId: mockAdvisorId,
-                      email: "mocked@example.com",
-                      interest: "Retirement",
-                      status: "NEW",
-                      marketingConsent: true,
-                      unsubscribedAt: null
-                  }
+                    _id: mockLeadId,
+                    advisorId: mockAdvisorId,
+                    email: "mocked@example.com",
+                    interest: "Retirement",
+                    status: "NEW",
+                    marketingConsent: true,
+                    unsubscribedAt: null
+                }
                 : null,
         isLeadInCampaignAudience: async () => true
     });

@@ -1,0 +1,27 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+    width: 100%;
+    min-width: 0;
+}
+
+.page > header {
+    margin-bottom: 0;
+}
+
+.resource {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+    padding: var(--spacing-4);
+    color: var(--color-text-secondary);
+    background: var(--color-background);
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+}
+
+.resource strong {
+    color: var(--color-heading);
+    overflow-wrap: anywhere;
+}

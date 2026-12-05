@@ -1,0 +1,41 @@
+.container {
+    position: fixed;
+    top: var(--spacing-6);
+    right: var(--spacing-6);
+    z-index: 1000;
+    width: min(380px, calc(100vw - 48px));
+    max-height: calc(100dvh - 48px);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-3);
+    overflow-y: auto;
+    pointer-events: none;
+}
+
+.toast {
+    pointer-events: auto;
+    box-shadow: var(--shadow-md);
+    border-radius: var(--radius-md);
+    animation: appear 150ms ease;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 600px) {
+    .container {
+        top: var(--spacing-4);
+        right: var(--spacing-4);
+        width: calc(100vw - 32px);
+        max-height: calc(100dvh - 32px);
+    }
+}

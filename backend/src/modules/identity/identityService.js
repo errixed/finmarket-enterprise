@@ -1,4 +1,6 @@
-import mongoose from "mongoose";
+import {
+    runInTransaction
+} from "../../utils/runInTransaction.js";
 import jwt from "jsonwebtoken";
 
 import config from "../../config.js";
@@ -237,32 +239,37 @@ export const identityService = {
             input.password
         );
 
-        let user;
-        let advisorProfile = null;
+        const { user, advisorProfile } =
+            await runInTransaction(async session => {
+                const user = await repository.createUser({
+                    name: input.name,
+                    email: input.email,
+                    passwordHash,
+                    role: input.role,
+                    isActive: true
+                }, session);
 
-        await mongoose.connection.transaction(async session => {
-            user = await repository.createUser({
-                name: input.name,
-                email: input.email,
-                passwordHash,
-                role: input.role,
-                isActive: true
-            }, session);
+                let advisorProfile = null;
 
-            if (input.role === ROLES.ADVISOR) {
-                advisorProfile =
-                    await repository.createAdvisorProfile({
-                        userId: user._id,
-                        specialties:
-                            input.profile.specialties ?? [],
-                        consultationTypes:
-                            input.profile.consultationTypes ?? [],
-                        bio: input.profile.bio ?? "",
-                        isPublic:
-                            input.profile.isPublic ?? false
-                    }, session);
-            }
-        });
+                if (input.role === ROLES.ADVISOR) {
+                    advisorProfile =
+                        await repository.createAdvisorProfile({
+                            userId: user._id,
+                            specialties:
+                                input.profile.specialties ?? [],
+                            consultationTypes:
+                                input.profile.consultationTypes ?? [],
+                            bio: input.profile.bio ?? "",
+                            isPublic:
+                                input.profile.isPublic ?? false
+                        }, session);
+                }
+
+                return {
+                    user,
+                    advisorProfile
+                };
+            });
 
         return {
             user: publicUser(user),

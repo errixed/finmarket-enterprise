@@ -1,408 +1,522 @@
 name: FinMarket Enterprise CI
 
 on:
-    push:
-        branches:
-            - main
-            - dev
-            - develop
-            - "feature/**"
+  push:
+    branches:
+      - main
+      - dev
+      - develop
+      - "feature/**"
 
-    pull_request:
-        branches:
-            - main
-            - dev
-            - develop
+  pull_request:
+    branches:
+      - main
+      - dev
+      - develop
 
-    workflow_dispatch:
+  workflow_dispatch:
 
 permissions:
-    contents: read
+  contents: read
 
 concurrency:
-    group: ci-${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
-    NODE_VERSION: "24"
+  NODE_VERSION: "24"
+  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-    # JOB 1: Backend Validation and Testing
-    backend:
-        name: Backend - Validate and Test
-        runs-on: ubuntu-latest
-        timeout-minutes: 15
+  backend:
+    name: Backend - Validate and Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
 
-        defaults:
-            run:
-                working-directory: backend
+    defaults:
+      run:
+        working-directory: backend
 
-        env:
-            NODE_ENV: test
-            PORT: 3001
-            MONGO_URI: mongodb://127.0.0.1:27017/finmarket_test?replicaSet=rs0
-            DELIVERY_TEST_MONGO_URI: mongodb://127.0.0.1:27017/finmarket_delivery_test?replicaSet=rs0
-            CAMPAIGN_TEST_MONGO_URI: mongodb://127.0.0.1:27017/finmarket_campaign_test?replicaSet=rs0
-            JWT_SECRET: ci-only-test-secret-not-for-production
-            CORS_ORIGIN: http://localhost:5173
-            DELIVERY_EMAIL_PROVIDER: mock
-            DELIVERY_FACEBOOK_PROVIDER: mock
+    env:
+      NODE_ENV: test
+      PORT: "3001"
+      MONGO_URI: mongodb://127.0.0.1:27017/finmarket_test?replicaSet=rs0
+      DELIVERY_TEST_MONGO_URI: mongodb://127.0.0.1:27017/finmarket_delivery_test?replicaSet=rs0
+      CAMPAIGN_TEST_MONGO_URI: mongodb://127.0.0.1:27017/finmarket_campaign_test?replicaSet=rs0
+      SEED_TEST_MONGO_URI: mongodb://127.0.0.1:27017/finmarket_seed_test?replicaSet=rs0
+      JWT_EXPIRES_IN: 1h
+      JWT_ISSUER: finmarket-enterprise
+      JWT_AUDIENCE: finmarket-api
+      CORS_ORIGIN: http://localhost:8080
+      DELIVERY_EMAIL_PROVIDER: mock
+      DELIVERY_FACEBOOK_PROVIDER: mock
 
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v6
-              with:
-                  persist-credentials: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v6
-              with:
-                  node-version: ${{ env.NODE_VERSION }}
-            
-            - name: Start MongoDB replica set
-              run: |
-                  docker run -d \
-                    --name mongodb-ci \
-                    -p 27017:27017 \
-                    mongo:8.0 \
-                    --replSet rs0 \
-                    --bind_ip_all
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
 
-                  until docker exec mongodb-ci mongosh --quiet \
-                    --eval 'db.adminCommand({ ping: 1 }).ok' \
-                    | grep -q 1; do
-                      sleep 2
-                  done
+      - name: Generate temporary JWT secret
+        run: |
+          SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$SECRET"
+          echo "JWT_SECRET=$SECRET" >> "$GITHUB_ENV"
 
-                  docker exec mongodb-ci mongosh --quiet --eval '
-                    rs.initiate({
-                      _id: "rs0",
-                      members: [
-                        { _id: 0, host: "localhost:27017" }
-                      ]
-                    })
-                  '
+      - name: Install backend dependencies
+        run: npm ci
 
-                  until docker exec mongodb-ci mongosh --quiet \
-                    --eval 'db.hello().isWritablePrimary' \
-                    | grep -q true; do
-                      sleep 2
-                  done
-            - name: Install backend dependencies
-              run: |
-                  if [ -f package-lock.json ]; then
-                    npm ci
-                  else
-                    npm install
-                  fi
+      - name: Validate JavaScript syntax
+        run: npm run check:syntax
 
-            - name: Validate JavaScript syntax
-              run: |
-                  find src -type f -name '*.js' \
-                    -print0 | xargs -0 -r -n 1 node --check
+      - name: Validate Mongoose models
+        run: npm run validate:models
 
-            - name: Run backend lint
-              run: npm run lint --if-present
+      - name: Start MongoDB replica set
+        run: |
+          docker run -d \
+            --name mongodb-ci \
+            -p 127.0.0.1:27017:27017 \
+            mongo:7 \
+            --replSet rs0 \
+            --bind_ip_all
 
-            - name: Validate Mongoose models
-              run: |
-                  if [ -f tests/validateModels.js ]; then
-                    npm run validate:models
-                  else
-                    echo "Model validation script not available."
-                  fi
+          timeout 90 bash -c '
+            until docker exec mongodb-ci mongosh \
+              --quiet \
+              --eval "db.adminCommand({ ping: 1 }).ok" \
+              | grep -q 1
+            do
+              sleep 2
+            done
+          '
 
-            - name: Run backend tests
-              run: npm test
+          docker exec mongodb-ci mongosh --quiet --eval '
+            rs.initiate({
+              _id: "rs0",
+              members: [
+                {
+                  _id: 0,
+                  host: "127.0.0.1:27017"
+                }
+              ]
+            })
+          '
 
-            - name: Backend integration smoke test
-              run: |
-                  node src/server.js > /tmp/backend.log 2>&1 &
-                  SERVER_PID=$!
+          timeout 90 bash -c '
+            until docker exec mongodb-ci mongosh \
+              --quiet \
+              --eval "db.hello().isWritablePrimary" \
+              | grep -q true
+            do
+              sleep 2
+            done
+          '
 
-                  cleanup() {
-                    kill "$SERVER_PID" 2>/dev/null || true
-                    wait "$SERVER_PID" 2>/dev/null || true
-                  }
+      - name: Verify transaction-capable MongoDB
+        run: |
+          docker exec mongodb-ci mongosh --quiet --eval '
+            const hello = db.hello();
 
-                  trap cleanup EXIT
+            if (
+              hello.setName !== "rs0" ||
+              !hello.isWritablePrimary
+            ) {
+              quit(1);
+            }
 
-                  for attempt in $(seq 1 30); do
-                    if curl --fail --silent \
-                      http://localhost:3001/api/v1/health; then
+            print("MongoDB replica set is ready.");
+          '
 
-                      echo ""
-                      echo "Backend health check passed."
-                      exit 0
-                    fi
+      - name: Run backend integration tests
+        run: |
+          set -o pipefail
 
-                    sleep 2
-                  done
+          npm run test:ci | tee /tmp/backend-tests.log
 
-                  echo "Backend health check failed."
-                  cat /tmp/backend.log
-                  exit 1
+      - name: Backend startup smoke test
+        run: |
+          node src/server.js > /tmp/backend.log 2>&1 &
+          SERVER_PID=$!
 
-            - name: Upload backend logs
-              if: always()
-              uses: actions/upload-artifact@v4
-              with:
-                  name: backend-logs
-                  path: /tmp/backend.log
-                  if-no-files-found: ignore
-                  retention-days: 7
+          cleanup() {
+            kill "$SERVER_PID" 2>/dev/null || true
+            wait "$SERVER_PID" 2>/dev/null || true
+          }
 
-    # JOB 2: Frontend Validation and Build
-    frontend:
-        name: Frontend - Validate and Build
-        runs-on: ubuntu-latest
-        timeout-minutes: 15
+          trap cleanup EXIT
 
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v6
-              with:
-                  persist-credentials: false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent \
+              http://127.0.0.1:3001/api/v1/health
+            then
+              echo ""
+              echo "Backend health check passed."
+              exit 0
+            fi
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v6
-              with:
-                  node-version: ${{ env.NODE_VERSION }}
+            sleep 2
+          done
 
-            - name: Detect frontend application
-              id: frontend-check
-              run: |
-                  if [ -f frontend/package.json ]; then
-                    echo "exists=true" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "exists=false" >> "$GITHUB_OUTPUT"
-                    echo "::warning::Frontend package.json not found."
-                  fi
+          echo "Backend health check failed."
+          cat /tmp/backend.log
+          exit 1
 
-            - name: Install frontend dependencies
-              if: steps.frontend-check.outputs.exists == 'true'
-              working-directory: frontend
-              run: |
-                  if [ -f package-lock.json ]; then
-                    npm ci
-                  else
-                    npm install
-                  fi
-
-            - name: Run frontend lint
-              if: steps.frontend-check.outputs.exists == 'true'
-              working-directory: frontend
-              run: npm run lint --if-present
-
-            - name: Run frontend type checking
-              if: steps.frontend-check.outputs.exists == 'true'
-              working-directory: frontend
-              run: npm run typecheck --if-present
-
-            - name: Run frontend tests
-              if: steps.frontend-check.outputs.exists == 'true'
-              working-directory: frontend
-              env:
-                  CI: true
-              run: npm test --if-present
-
-            - name: Build frontend
-              if: steps.frontend-check.outputs.exists == 'true'
-              working-directory: frontend
-              env:
-                  CI: true
-                  VITE_API_URL: http://localhost:3001/api/v1
-              run: npm run build --if-present
-
-            - name: Upload frontend build
-              if: steps.frontend-check.outputs.exists == 'true'
-              uses: actions/upload-artifact@v4
-              with:
-                  name: frontend-build
-                  path: |
-                      frontend/dist/
-                      frontend/build/
-                  if-no-files-found: ignore
-                  retention-days: 7
-
-    # JOB 3: Docker Build Validation
-    docker:
-        name: Docker - Validate and Build
-        runs-on: ubuntu-latest
-        timeout-minutes: 25
-
-        needs:
-            - backend
-            - frontend
-
-        env:
-            NODE_ENV: production
-            PORT: 3001
-            MONGO_URI: mongodb://mongodb:27017/finmarket_test
-            JWT_SECRET: ci-only-test-secret-not-for-production
-            CORS_ORIGIN: http://localhost:5173
-
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v6
-              with:
-                  persist-credentials: false
-
-            - name: Setup Docker Buildx
-              uses: docker/setup-buildx-action@v3
-
-            - name: Check Docker installation
-              run: |
-                  docker version
-                  docker compose version
-
-            - name: Detect Docker Compose configuration
-              id: compose-check
-              run: |
-                  for file in \
-                    compose.yaml \
-                    compose.yml \
-                    docker-compose.yaml \
-                    docker-compose.yml
-                  do
-                    if [ -f "$file" ]; then
-                      echo "exists=true" >> "$GITHUB_OUTPUT"
-                      echo "file=$file" >> "$GITHUB_OUTPUT"
-                      exit 0
-                    fi
-                  done
-
-                  echo "exists=false" >> "$GITHUB_OUTPUT"
-                  echo "::warning::Docker Compose configuration not found."
-
-            - name: Validate Docker Compose configuration
-              if: steps.compose-check.outputs.exists == 'true'
-              run: |
-                  docker compose \
-                    -f "${{ steps.compose-check.outputs.file }}" \
-                    config --quiet
-
-            - name: Build Docker Compose services
-              if: steps.compose-check.outputs.exists == 'true'
-              run: |
-                  docker compose \
-                    -f "${{ steps.compose-check.outputs.file }}" \
-                    build
-
-            - name: Build standalone backend image
-              if: steps.compose-check.outputs.exists == 'false'
-              run: |
-                  if [ -f backend/Dockerfile ]; then
-                    docker build \
-                      -t finmarket-backend:ci \
-                      ./backend
-                  else
-                    echo "::warning::Backend Dockerfile not found."
-                  fi
-
-            - name: Build standalone frontend image
-              if: steps.compose-check.outputs.exists == 'false'
-              run: |
-                  if [ -f frontend/Dockerfile ]; then
-                    docker build \
-                      -t finmarket-frontend:ci \
-                      ./frontend
-                  else
-                    echo "::warning::Frontend Dockerfile not found."
-                  fi
-
-            - name: List Docker images
-              run: docker images
-
-    # JOB 4: Dependency Security Audit
-    security:
-        name: Security - Dependency Audit
-        runs-on: ubuntu-latest
-        timeout-minutes: 10
-
-        strategy:
-            fail-fast: false
-            matrix:
-                directory:
-                    - backend
-                    - frontend
-
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v6
-              with:
-                  persist-credentials: false
-
-            - name: Setup Node.js
-              uses: actions/setup-node@v6
-              with:
-                  node-version: ${{ env.NODE_VERSION }}
-
-            - name: Audit dependencies
-              env:
-                  PROJECT_DIRECTORY: ${{ matrix.directory }}
-              run: |
-                  if [ ! -f "$PROJECT_DIRECTORY/package.json" ]; then
-                    echo "::warning::No package.json found."
-                    exit 0
-                  fi
-
-                  cd "$PROJECT_DIRECTORY"
-
-                  if [ -f package-lock.json ]; then
-                    npm ci
-                  else
-                    npm install
-                  fi
-
-                  npm audit --audit-level=high --omit=dev
-
-    # JOB 5: Final CI Status
-    ci-status:
-        name: CI Status
-        runs-on: ubuntu-latest
-
+      - name: Upload backend test logs
         if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-logs
+          path: |
+            /tmp/backend-tests.log
+            /tmp/backend.log
+          if-no-files-found: ignore
+          retention-days: 7
 
-        needs:
-            - backend
-            - frontend
-            - docker
-            - security
+      - name: Remove MongoDB test container
+        if: always()
+        run: docker rm -f mongodb-ci || true
 
-        steps:
-            - name: Generate workflow summary
-              run: |
-                  echo "## FinMarket Enterprise CI" \
-                    >> "$GITHUB_STEP_SUMMARY"
+  frontend:
+    name: Frontend - Validate and Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
 
-                  echo "| Job | Result |" \
-                    >> "$GITHUB_STEP_SUMMARY"
+    defaults:
+      run:
+        working-directory: frontend
 
-                  echo "|---|---|" \
-                    >> "$GITHUB_STEP_SUMMARY"
+    env:
+      CI: "true"
+      BACKEND_API_ORIGIN: http://localhost:8080
 
-                  echo "| Backend | ${{ needs.backend.result }} |" \
-                    >> "$GITHUB_STEP_SUMMARY"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
-                  echo "| Frontend | ${{ needs.frontend.result }} |" \
-                    >> "$GITHUB_STEP_SUMMARY"
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-                  echo "| Docker | ${{ needs.docker.result }} |" \
-                    >> "$GITHUB_STEP_SUMMARY"
+      - name: Install frontend dependencies
+        run: npm ci
 
-                  echo "| Security | ${{ needs.security.result }} |" \
-                    >> "$GITHUB_STEP_SUMMARY"
+      - name: Run frontend lint
+        run: npm run lint
 
-            - name: Verify all CI jobs
-              run: |
-                  if [[ "${{ needs.backend.result }}" != "success" \
-                    || "${{ needs.frontend.result }}" != "success" \
-                    || "${{ needs.docker.result }}" != "success" \
-                    || "${{ needs.security.result }}" != "success" ]]; then
+      - name: Run frontend type checking
+        run: npm run typecheck
 
-                    echo "One or more CI jobs failed."
-                    exit 1
-                  fi
+      - name: Run frontend tests
+        run: |
+          set -o pipefail
 
-                  echo "All CI jobs completed successfully."
+          npm run test | tee /tmp/frontend-tests.log
+
+      - name: Build Next.js application
+        run: npm run build
+
+      - name: Verify Next.js build output
+        run: |
+          test -f .next/standalone/server.js
+          test -d .next/static
+
+      - name: Upload frontend test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-logs
+          path: /tmp/frontend-tests.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  docker:
+    name: Docker - Build and Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    needs:
+      - backend
+      - frontend
+
+    env:
+      NODE_ENV: development
+      NGINX_PORT: "8080"
+      PORT: "3001"
+      MONGO_URI: mongodb://mongodb:27017/finmarket_enterprise?replicaSet=rs0
+      CORS_ORIGIN: http://localhost:8080
+      DELIVERY_EMAIL_PROVIDER: mock
+      DELIVERY_FACEBOOK_PROVIDER: mock
+      JWT_EXPIRES_IN: 1h
+      JWT_ISSUER: finmarket-enterprise
+      JWT_AUDIENCE: finmarket-api
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Generate temporary JWT secret
+        run: |
+          SECRET=$(openssl rand -hex 32)
+          echo "::add-mask::$SECRET"
+          echo "JWT_SECRET=$SECRET" >> "$GITHUB_ENV"
+
+      - name: Check Docker installation
+        run: |
+          docker version
+          docker compose version
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build Docker services
+        run: docker compose build
+
+      - name: Start Docker services
+        run: |
+          docker compose up \
+            -d \
+            --wait \
+            --wait-timeout 180
+
+      - name: Verify container status
+        run: docker compose ps
+
+      - name: Validate Nginx configuration
+        run: docker compose exec -T nginx nginx -t
+
+      - name: Verify MongoDB replica set
+        run: |
+          docker compose exec -T mongodb \
+            mongosh --quiet --eval '
+              const hello = db.hello();
+
+              if (
+                hello.setName !== "rs0" ||
+                !hello.isWritablePrimary
+              ) {
+                quit(1);
+              }
+
+              print("MongoDB replica set is healthy.");
+            '
+
+      - name: Seed development data
+        run: |
+          docker compose exec -T \
+            -e ALLOW_DEV_SEED=true \
+            -e 'DEV_SEED_PASSWORD=CiSeedPassword123!' \
+            backend npm run seed:dev
+
+      - name: Verify repeatable development seed
+        run: |
+          docker compose exec -T \
+            -e ALLOW_DEV_SEED=true \
+            -e 'DEV_SEED_PASSWORD=CiSeedPassword123!' \
+            backend npm run seed:dev
+
+      - name: Run gateway integration tests
+        run: |
+          set -o pipefail
+
+          node --test scripts/testGateway.mjs \
+            | tee /tmp/gateway-tests.log
+
+      - name: Verify private container networking
+        run: |
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import { execFileSync } from "node:child_process";
+
+          const services = {
+            frontend: "3000/tcp",
+            backend: "3001/tcp",
+            mongodb: "27017/tcp"
+          };
+
+          for (const [service, port] of Object.entries(services)) {
+            const id = execFileSync(
+              "docker",
+              ["compose", "ps", "-q", service],
+              { encoding: "utf8" }
+            ).trim();
+
+            assert.ok(id, `${service} is not running.`);
+
+            const [container] = JSON.parse(
+              execFileSync(
+                "docker",
+                ["inspect", id],
+                { encoding: "utf8" }
+              )
+            );
+
+            const bindings =
+              container.HostConfig.PortBindings ?? {};
+
+            assert.ok(
+              !bindings[port]?.length,
+              `${service} must not publish ${port}.`
+            );
+
+            assert.equal(
+              container.HostConfig.NetworkMode === "host",
+              false,
+              `${service} must not use host networking.`
+            );
+          }
+
+          console.log("Private container networking verified.");
+          JS
+
+      - name: Verify database persistence
+        run: |
+          docker compose down
+
+          docker compose up \
+            -d \
+            --wait \
+            --wait-timeout 180
+
+          node --test scripts/testGateway.mjs
+
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+
+          const response = await fetch(
+            "http://localhost:8080/api/v1/advisors"
+          );
+
+          assert.equal(response.status, 200);
+
+          const result = await response.json();
+
+          assert.equal(result.success, true);
+          assert.equal(result.data.length, 2);
+
+          const names = result.data.map(
+            advisor => advisor.name
+          );
+
+          assert.ok(names.includes("James Wilson"));
+          assert.ok(names.includes("Sarah Mitchell"));
+
+          console.log("Seeded advisor profiles survived restart.");
+          JS
+
+      - name: Collect Docker logs
+        if: always()
+        run: |
+          docker compose logs --no-color \
+            > /tmp/docker-services.log 2>&1 || true
+
+      - name: Upload Docker test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-integration-logs
+          path: |
+            /tmp/gateway-tests.log
+            /tmp/docker-services.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Remove CI containers and volumes
+        if: always()
+        run: |
+          docker compose down \
+            --volumes \
+            --remove-orphans
+
+  security:
+    name: Security - Dependency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        directory:
+          - backend
+          - frontend
+
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ matrix.directory }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Audit production dependencies
+        run: npm audit --audit-level=high --omit=dev
+
+  ci-status:
+    name: CI Status
+    runs-on: ubuntu-latest
+
+    if: always()
+
+    needs:
+      - backend
+      - frontend
+      - docker
+      - security
+
+    steps:
+      - name: Generate workflow summary
+        run: |
+          {
+            echo "## FinMarket Enterprise CI"
+            echo ""
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "| Backend | ${{ needs.backend.result }} |"
+            echo "| Frontend | ${{ needs.frontend.result }} |"
+            echo "| Docker | ${{ needs.docker.result }} |"
+            echo "| Security | ${{ needs.security.result }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify all CI jobs
+        run: |
+          if [[ "${{ needs.backend.result }}" != "success" \
+            || "${{ needs.frontend.result }}" != "success" \
+            || "${{ needs.docker.result }}" != "success" \
+            || "${{ needs.security.result }}" != "success" ]]
+          then
+            echo "One or more CI jobs failed."
+            exit 1
+          fi
+
+          echo "All CI jobs completed successfully."
