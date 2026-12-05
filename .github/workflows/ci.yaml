@@ -230,8 +230,19 @@ jobs:
 
       - name: Verify Next.js build output
         run: |
-          test -f .next/standalone/server.js
-          test -d .next/static
+          if [ ! -f .next/standalone/server.js ]; then
+            echo "::error::Next.js standalone server is missing."
+            find .next -maxdepth 5 -name server.js -print
+            exit 1
+          fi
+
+          if [ ! -d .next/static ]; then
+            echo "::error::Next.js static directory is missing."
+            exit 1
+          fi
+
+          echo "Next.js standalone server verified."
+          echo "Next.js static resources verified."
 
       - name: Upload frontend test logs
         if: always()
