@@ -370,7 +370,7 @@ describe("Automation scheduled follow-ups", () => {
             assert.equal(worker.isRunning, true);
 
             await sleep(120);
-            worker.stop();
+            await worker.stop();
 
             const seen = passes;
 

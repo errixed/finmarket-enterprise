@@ -20,31 +20,91 @@ const outboxRepository = {
 
     // Claims one due record: a PENDING record whose nextAttemptAt has
     // passed, or a PROCESSING record whose lease expired (worker crashed).
-    async claimNext({ now, workerId, leaseMs }) {
+    async claimNext({
+        now,
+        workerId,
+        leaseMs,
+        maxAttempts = Number.MAX_SAFE_INTEGER
+    }) {
         return OutboxEvent.findOneAndUpdate(
             {
+                attempts: {
+                    $lt: maxAttempts
+                },
                 $or: [
-                    { status: "PENDING", nextAttemptAt: { $lte: now } },
-                    { status: "PROCESSING", lockedUntil: { $lt: now } }
+                    {
+                        status: "PENDING",
+                        nextAttemptAt: {
+                            $lte: now
+                        }
+                    },
+                    {
+                        status: "PROCESSING",
+                        lockedUntil: {
+                            $lte: now
+                        }
+                    }
                 ]
             },
             {
                 $set: {
                     status: "PROCESSING",
                     lockedBy: workerId,
-                    lockedUntil: new Date(now.getTime() + leaseMs)
+                    lockedUntil: new Date(
+                        now.getTime() + leaseMs
+                    )
                 },
-                $inc: { attempts: 1 }
+                $inc: {
+                    attempts: 1
+                }
             },
             {
-                sort: { nextAttemptAt: 1 },
+                sort: {
+                    nextAttemptAt: 1,
+                    _id: 1
+                },
                 returnDocument: "after"
             }
         )
             .select("-__v")
             .lean();
     },
+    async failExhaustedEvents({
+        now,
+        maxAttempts
+    }) {
+        const result = await OutboxEvent.updateMany(
+            {
+                attempts: {
+                    $gte: maxAttempts
+                },
+                $or: [
+                    {
+                        status: "PENDING"
+                    },
+                    {
+                        status: "PROCESSING",
+                        lockedUntil: {
+                            $lte: now
+                        }
+                    }
+                ]
+            },
+            {
+                $set: {
+                    status: "FAILED",
+                    failedAt: now,
+                    lockedBy: null,
+                    lockedUntil: null,
+                    lastError:
+                        "Dispatch attempt limit reached; review the final outcome.",
+                    lastErrorCode: "RETRIES_EXHAUSTED"
+                }
+            }
+        );
 
+        return result.modifiedCount;
+    },
     // Only the worker that holds the lease may record the outcome.
     async markDispatched(id, { workerId, now }) {
         return OutboxEvent.findOneAndUpdate(

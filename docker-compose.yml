@@ -52,6 +52,7 @@ services:
     build:
       context: ./backend
     restart: unless-stopped
+    stop_grace_period: 70s
     environment:
       PORT: "3001"
       NODE_ENV: ${NODE_ENV:-development}
@@ -74,6 +75,10 @@ services:
       OUTBOX_RETRY_BASE_MS: ${OUTBOX_RETRY_BASE_MS:-5000}
       OUTBOX_RETRY_MAX_MS: ${OUTBOX_RETRY_MAX_MS:-300000}
       OUTBOX_LEASE_MS: ${OUTBOX_LEASE_MS:-60000}
+      AUTOMATION_WORKER_ENABLED: ${AUTOMATION_WORKER_ENABLED:-true}
+      AUTOMATION_WORKER_INTERVAL_MS: ${AUTOMATION_WORKER_INTERVAL_MS:-30000}
+      AUTOMATION_SIMULATION_ENABLED: ${AUTOMATION_SIMULATION_ENABLED:-false}
+      SHUTDOWN_TIMEOUT_MS: ${SHUTDOWN_TIMEOUT_MS:-60000}
     depends_on:
       mongodb:
         condition: service_healthy

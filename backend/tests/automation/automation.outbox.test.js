@@ -19,12 +19,13 @@ import OutboxEvent from "../../src/modules/automation/models/OutboxEvent.js";
 import { enqueueEvent, createOutboxWorker } from "../../src/modules/automation/outbox/index.js";
 import { OUTBOX_DEFAULTS } from "../../src/modules/automation/outbox/outboxConfig.js";
 import { runInTransaction } from "../../src/utils/runInTransaction.js";
+import outboxRepository from "../../src/modules/automation/outbox/outboxRepository.js";
 
 // Transactional outbox against a real MongoDB replica set (transactions
 // require one). Run with the Docker database, see docs/phaseIII/DEVELOPMENT.md.
 
 const config = { ...OUTBOX_DEFAULTS, maxAttempts: 3, baseDelayMs: 100, maxDelayMs: 400, leaseMs: 1_000 };
-const silentLogger = { warn() {}, error() {} };
+const silentLogger = { warn() { }, error() { } };
 
 const leadCreatedEvent = (lead, ownerId) => ({
     eventId: `lead-created:${lead._id}`,
@@ -241,4 +242,187 @@ describe("Transactional outbox (MongoDB)", () => {
         assert.equal(record.status, "FAILED");
         assert.equal(record.attempts, config.maxAttempts);
     });
+    test(
+        "expired claims at the attempt limit are not dispatched again",
+        async () => {
+            const lead = await createLeadWithEvent(
+                advisor
+            );
+
+            const eventId =
+                `lead-created:${lead._id}`;
+
+            await OutboxEvent.updateOne(
+                {
+                    eventId
+                },
+                {
+                    $set: {
+                        status: "PROCESSING",
+                        attempts: config.maxAttempts,
+                        lockedBy: "crashed-worker",
+                        lockedUntil: new Date(
+                            Date.now() - 1000
+                        )
+                    }
+                }
+            );
+
+            let calls = 0;
+
+            const worker = workerFor(
+                "recovery-worker",
+                {
+                    dispatch: async () => {
+                        calls += 1;
+                    }
+                }
+            );
+
+            const summary = await worker.tick();
+
+            const record = await OutboxEvent.findOne({
+                eventId
+            }).lean();
+
+            assert.equal(calls, 0);
+            assert.equal(summary.claimed, 0);
+            assert.equal(record.status, "FAILED");
+
+            assert.equal(
+                record.attempts,
+                config.maxAttempts
+            );
+
+            assert.equal(
+                record.lastErrorCode,
+                "RETRIES_EXHAUSTED"
+            );
+
+            assert.equal(record.lockedBy, null);
+            assert.equal(record.lockedUntil, null);
+        }
+    );
+    test(
+        "an active claim is not failed before its lease expires",
+        async () => {
+            const lead = await createLeadWithEvent(
+                advisor
+            );
+
+            const eventId =
+                `lead-created:${lead._id}`;
+
+            await OutboxEvent.updateOne(
+                {
+                    eventId
+                },
+                {
+                    $set: {
+                        status: "PROCESSING",
+                        attempts: config.maxAttempts,
+                        lockedBy: "active-worker",
+                        lockedUntil: new Date(
+                            Date.now() + 60000
+                        )
+                    }
+                }
+            );
+
+            let calls = 0;
+
+            const worker = workerFor(
+                "second-worker",
+                {
+                    dispatch: async () => {
+                        calls += 1;
+                    }
+                }
+            );
+
+            await worker.tick();
+
+            const record = await OutboxEvent.findOne({
+                eventId
+            }).lean();
+
+            assert.equal(calls, 0);
+
+            assert.equal(
+                record.status,
+                "PROCESSING"
+            );
+
+            assert.equal(
+                record.lockedBy,
+                "active-worker"
+            );
+        }
+    );
+    test(
+        "a stale claim cannot overwrite a newer worker claim",
+        async () => {
+            await createLeadWithEvent(advisor);
+
+            const now = new Date(
+                Date.now() + 1000
+            );
+
+            const first =
+                await outboxRepository.claimNext({
+                    now,
+                    workerId: "first-claim",
+                    leaseMs: 1000,
+                    maxAttempts: 3
+                });
+
+            assert.ok(first);
+
+            const secondTime = new Date(
+                now.getTime() + 1001
+            );
+
+            const second =
+                await outboxRepository.claimNext({
+                    now: secondTime,
+                    workerId: "second-claim",
+                    leaseMs: 1000,
+                    maxAttempts: 3
+                });
+
+            assert.ok(second);
+
+            assert.equal(
+                String(first._id),
+                String(second._id)
+            );
+
+            const staleResult =
+                await outboxRepository.markDispatched(
+                    first._id,
+                    {
+                        workerId: "first-claim",
+                        now: secondTime
+                    }
+                );
+
+            assert.equal(staleResult, null);
+
+            const validResult =
+                await outboxRepository.markDispatched(
+                    second._id,
+                    {
+                        workerId: "second-claim",
+                        now: secondTime
+                    }
+                );
+
+            assert.ok(validResult);
+
+            assert.equal(
+                validResult.status,
+                "DISPATCHED"
+            );
+        }
+    );
 });
