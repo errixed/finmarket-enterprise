@@ -550,7 +550,8 @@ const QUERY_SPECS = {
         campaignId: "id",
         trigger: TRIGGERS,
         action: ACTIONS,
-        enabled: "boolean"
+        enabled: "boolean",
+        search: "search"
     },
     events: {
         ownerId: "id",
@@ -617,6 +618,12 @@ export function parseListQuery(query = {}, kind) {
             const date = new Date(raw);
             if (Number.isNaN(date.getTime())) problems.push(`${key} must be a valid date.`);
             else filters[key] = date;
+        } else if (rule === "search") {
+            // Plain text matched against the rule name. Regex characters are
+            // escaped in the repository, so this is never an operator.
+            const text = raw.trim();
+            if (text.length >= 1 && text.length <= 100) filters[key] = text;
+            else problems.push(`${key} must be 1 to 100 characters.`);
         } else if (rule === "text") {
             if (EVENT_ID_PATTERN.test(raw)) filters[key] = raw;
             else problems.push(`${key} is not a valid event id.`);

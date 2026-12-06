@@ -56,6 +56,10 @@ export function buildMatch(scope, filters = {}, { dateField } = {}) {
         if (filters[key] !== undefined) match[key] = filters[key];
     }
 
+    if (filters.search) {
+        match.name = { $regex: escapeRegex(filters.search), $options: "i" };
+    }
+
     if (filters.entityId) match.entityId = oid(filters.entityId);
     if (filters.automationRuleId) match.automationRuleId = oid(filters.automationRuleId);
 
@@ -68,6 +72,8 @@ export function buildMatch(scope, filters = {}, { dateField } = {}) {
 
     return match;
 }
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function listPage(model, match, { page, limit, sort }) {
     const [items, total] = await Promise.all([
