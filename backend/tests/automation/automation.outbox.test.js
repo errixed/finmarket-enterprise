@@ -109,9 +109,12 @@ describe("Transactional outbox (MongoDB)", () => {
     });
 
     test("a rolled-back transaction leaves neither the record nor the event", async () => {
+        // Leads from earlier tests are kept, so compare before and after.
+        const leadsBefore = await Lead.countDocuments();
+
         await assert.rejects(createLeadWithEvent(advisor, { failAfterEnqueue: true }), /business step failed/);
 
-        assert.equal(await Lead.countDocuments({ name: "Outbox Lead" }), 0);
+        assert.equal(await Lead.countDocuments(), leadsBefore);
         assert.equal(await OutboxEvent.countDocuments(), 0);
     });
 
