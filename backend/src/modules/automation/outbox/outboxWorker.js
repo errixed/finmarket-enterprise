@@ -7,22 +7,6 @@ import {
     sanitizeError
 } from "./outboxConfig.js";
 
-// Outbox dispatch worker.
-//
-// Each pass claims due records one at a time (atomic claim with a lease),
-// hands the stored payload to automation's publishEvent() and records the
-// outcome:
-//   * accepted (including "already processed")  -> DISPATCHED
-//   * transient error, attempts left            -> PENDING, retried later
-//   * permanent error or attempts exhausted     -> FAILED (kept for review)
-//
-// A record is marked DISPATCHED only after publishEvent() returns, which
-// means automation has durably stored the ActivityEvent. If the process
-// stops in between, the lease expires and the record is dispatched again;
-// automation deduplicates by eventId and (eventId, rule) execution keys, so
-// no action runs twice. Uncertain delivery outcomes are handled inside
-// automation (UNCERTAIN executions are never retried automatically).
-
 export function createOutboxWorker({
     repository = outboxRepository,
     dispatch,
@@ -32,82 +16,159 @@ export function createOutboxWorker({
     logger = console
 } = {}) {
     if (typeof dispatch !== "function") {
-        throw new TypeError("createOutboxWorker requires a dispatch(payload) function.");
+        throw new TypeError(
+            "createOutboxWorker requires a dispatch(payload) function."
+        );
     }
 
     let timer = null;
-    let running = false;
+    let activePass = null;
     let stopped = true;
+    let stopping = false;
+    let stopRequested = false;
 
-    async function handle(record) {
+    async function handle(record, claimId) {
         try {
             await dispatch(record.payload);
-
-            await repository.markDispatched(record._id, { workerId, now: clock() });
-
-            return "dispatched";
         } catch (error) {
             const safe = sanitizeError(error);
             const now = clock();
 
-            if (isPermanentError(error) || record.attempts >= config.maxAttempts) {
-                await repository.markFailed(record._id, { workerId, now, error: safe });
-                logger.warn?.(`Outbox event ${record.eventId} failed: ${safe.message}`);
+            if (
+                isPermanentError(error) ||
+                record.attempts >= config.maxAttempts
+            ) {
+                const failed = await repository.markFailed(
+                    record._id,
+                    {
+                        workerId: claimId,
+                        now,
+                        error: safe
+                    }
+                );
+
+                if (!failed) return "lostLease";
+
+                logger.warn?.(
+                    `Outbox event failed: ${safe.code ?? "DISPATCH_FAILED"}`
+                );
 
                 return "failed";
             }
 
-            const delay = computeBackoffMs(record.attempts, config);
+            const delay = computeBackoffMs(
+                record.attempts,
+                config
+            );
 
-            await repository.scheduleRetry(record._id, {
-                workerId,
-                nextAttemptAt: new Date(now.getTime() + delay),
-                error: safe
-            });
+            const retried = await repository.scheduleRetry(
+                record._id,
+                {
+                    workerId: claimId,
+                    nextAttemptAt: new Date(
+                        now.getTime() + delay
+                    ),
+                    error: safe
+                }
+            );
 
-            return "retried";
+            return retried ? "retried" : "lostLease";
         }
+
+        const dispatched = await repository.markDispatched(
+            record._id,
+            {
+                workerId: claimId,
+                now: clock()
+            }
+        );
+
+        return dispatched ? "dispatched" : "lostLease";
     }
 
-    // One pass over due records. Returns a summary, or null if a pass is
-    // already running.
-    async function tick({ limit = config.batchSize } = {}) {
-        if (running) return null;
+    async function tick({
+        limit = config.batchSize
+    } = {}) {
+        if (activePass || stopping || stopRequested) {
+            return null;
+        }
 
-        running = true;
+        activePass = Promise.resolve().then(async () => {
+            const summary = {
+                claimed: 0,
+                dispatched: 0,
+                retried: 0,
+                failed: 0,
+                lostLease: 0
+            };
 
-        const summary = { claimed: 0, dispatched: 0, retried: 0, failed: 0 };
+            try {
+                if (stopRequested) return summary;
+
+                if (
+                    typeof repository.failExhaustedEvents ===
+                    "function"
+                ) {
+                    await repository.failExhaustedEvents({
+                        now: clock(),
+                        maxAttempts: config.maxAttempts
+                    });
+                }
+
+                while (
+                    !stopRequested &&
+                    summary.claimed < limit
+                ) {
+                    const claimId =
+                        `${workerId}_${randomUUID()}`;
+
+                    const record = await repository.claimNext({
+                        now: clock(),
+                        workerId: claimId,
+                        leaseMs: config.leaseMs,
+                        maxAttempts: config.maxAttempts
+                    });
+
+                    if (!record) break;
+
+                    summary.claimed += 1;
+
+                    const outcome = await handle(
+                        record,
+                        claimId
+                    );
+
+                    summary[outcome] += 1;
+                }
+
+                return summary;
+            } catch (error) {
+                logger.error?.(
+                    "Outbox worker pass failed:",
+                    sanitizeError(error).message
+                );
+
+                return summary;
+            }
+        });
 
         try {
-            while (summary.claimed < limit) {
-                const record = await repository.claimNext({
-                    now: clock(),
-                    workerId,
-                    leaseMs: config.leaseMs
-                });
-
-                if (!record) break;
-
-                summary.claimed += 1;
-                summary[await handle(record)] += 1;
-            }
-
-            return summary;
-        } catch (error) {
-            // A failed pass never crashes the server; the next pass resumes.
-            logger.error?.("Outbox worker pass failed:", sanitizeError(error).message);
-
-            return summary;
+            return await activePass;
         } finally {
-            running = false;
+            activePass = null;
         }
     }
 
     function schedule() {
-        if (stopped) return;
+        if (stopped || stopping || timer !== null) {
+            return;
+        }
 
         timer = setTimeout(async () => {
+            timer = null;
+
             await tick();
+
             schedule();
         }, config.intervalMs);
 
@@ -119,16 +180,29 @@ export function createOutboxWorker({
         tick,
 
         start() {
-            if (!stopped) return;
+            if (!stopped || stopping) return;
 
             stopped = false;
+            stopRequested = false;
+
             schedule();
         },
 
-        stop() {
+        async stop() {
             stopped = true;
+            stopping = true;
+            stopRequested = true;
+
             clearTimeout(timer);
             timer = null;
+
+            try {
+                if (activePass) {
+                    await activePass;
+                }
+            } finally {
+                stopping = false;
+            }
         },
 
         get isRunning() {

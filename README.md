@@ -565,6 +565,52 @@ The Automation worker is started by `server.js`; the Delivery worker implementat
 
 Model definitions are under `backend/src/modules/*/models/`. References are validated in services; an ObjectId alone does not establish that a related record exists or is accessible.
 
+### 10.1 Background Workers and Transactional Outbox
+
+The backend initializes Automation and Outbox workers after
+connecting to MongoDB and initializing the required indexes.
+
+Business modules publish durable events through the shared
+transactional outbox using the same MongoDB session as the
+associated business change.
+
+| Variable | Default | Purpose |
+|---|---:|---|
+| AUTOMATION_WORKER_ENABLED | true | Enable Automation worker initialization |
+| AUTOMATION_WORKER_INTERVAL_MS | 30000 | Scheduled execution polling interval |
+| AUTOMATION_SIMULATION_ENABLED | false | Explicit production simulation opt-in |
+| OUTBOX_WORKER_ENABLED | true | Enable outbox dispatch |
+| OUTBOX_WORKER_INTERVAL_MS | 5000 | Event polling interval |
+| OUTBOX_BATCH_SIZE | 25 | Events processed per pass |
+| OUTBOX_MAX_ATTEMPTS | 8 | Maximum dispatch attempts |
+| OUTBOX_RETRY_BASE_MS | 5000 | Initial retry delay |
+| OUTBOX_RETRY_MAX_MS | 300000 | Maximum retry delay |
+| OUTBOX_LEASE_MS | 60000 | Event claim lease duration |
+| SHUTDOWN_TIMEOUT_MS | 60000 | Backend shutdown deadline |
+
+All interval and duration settings are measured in
+milliseconds.
+
+Setting AUTOMATION_WORKER_ENABLED=false disables startup
+of both Automation and Outbox workers.
+
+Setting OUTBOX_WORKER_ENABLED=false disables only the
+Outbox worker.
+
+The server stops accepting new connections and drains
+active background operations before disconnecting MongoDB.
+
+Docker Compose uses a 70-second backend stop grace period.
+
+Outbox event records are retained after successful dispatch
+or terminal failure. Expired leases support crash recovery,
+while stable event identifiers and downstream idempotency
+protect against duplicate processing.
+
+See docs/phaseIII/OUTBOX_CONTRACT.md and
+backend/src/modules/automation/outbox/README.md for the
+publisher contract and operational details.
+
 ## 11. Authorization Matrix
 
 A = Administrator (`ADMIN`), F = Financial Advisor (`ADVISOR`), S = Marketing Specialist (`MARKETING_SPECIALIST`). A dash means no access through that operation; all protected access requires an active authenticated account.

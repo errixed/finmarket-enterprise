@@ -3,15 +3,6 @@ import automationRepository from "./automationRepository.js";
 import { createDefaultAdapters } from "./automationAdapters.js";
 import createExecutionService from "./automationExecutionService.js";
 
-// Lightweight polling worker for scheduled follow-ups and other delayed
-// actions. It runs inside the backend process and uses the shared MongoDB
-// connection, so no extra infrastructure is needed in Docker.
-//
-// Nothing is held in memory that matters: the schedule is the set of PENDING
-// AutomationExecution documents. After a restart the worker simply finds the
-// documents that are due. If several backend instances run, they can all
-// poll; each execution is claimed atomically so it runs once.
-
 export function createAutomationWorker({
     executionService = createExecutionService({
         repository: automationRepository,
@@ -23,32 +14,41 @@ export function createAutomationWorker({
     logger = console
 } = {}) {
     let timer = null;
-    let running = false;
+    let activePass = null;
     let stopped = true;
+    let stopping = false;
+    let stopRequested = false;
 
-    // One pass. Returns the summary, or null if a pass is already running.
     async function tick() {
-        if (running) return null;
+        if (activePass || stopping || stopRequested) return null;
 
-        running = true;
+        activePass = Promise.resolve().then(async () => {
+            try {
+                return await executionService.processDue({
+                    limit: batchSize,
+                    shouldStop: () => stopRequested
+                });
+            } catch {
+                logger.error("Automation worker pass failed.");
+                return null;
+            }
+        });
 
         try {
-            return await executionService.processDue({ limit: batchSize });
-        } catch (error) {
-            // A failed pass must never crash the server; the next pass retries.
-            logger.error("Automation worker pass failed:", error?.message);
-            return null;
+            return await activePass;
         } finally {
-            running = false;
+            activePass = null;
         }
     }
 
     function schedule() {
-        if (stopped) return;
+        if (stopped || stopping) return;
 
-        // Re-armed after each pass, so passes never overlap.
         timer = setTimeout(async () => {
+            timer = null;
+
             await tick();
+
             schedule();
         }, intervalMs);
 
@@ -59,16 +59,29 @@ export function createAutomationWorker({
         tick,
 
         start() {
-            if (!stopped) return;
+            if (!stopped || stopping) return;
 
             stopped = false;
+            stopRequested = false;
+
             schedule();
         },
 
-        stop() {
+        async stop() {
             stopped = true;
+            stopping = true;
+            stopRequested = true;
+
             clearTimeout(timer);
             timer = null;
+
+            try {
+                if (activePass) {
+                    await activePass;
+                }
+            } finally {
+                stopping = false;
+            }
         },
 
         get isRunning() {

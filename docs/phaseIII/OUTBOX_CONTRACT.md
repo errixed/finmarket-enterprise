@@ -1,6 +1,6 @@
 # Transactional Outbox Integration Contract
 
-Status: Proposed contract awaiting M1 and M5 validation.
+Status: Implemented; final integration validation and approval pending.
 
 ## 1. Ownership
 
@@ -42,19 +42,44 @@ write and the outbox insert.
 
 ## 3. Enqueue Interface
 
-The proposed internal interface is:
+The transactional outbox is exposed through:
+
+`backend/src/modules/automation/outbox/index.js`
+
+Business feature publishers must use:
 
 ```javascript
-await enqueueEvent(event, {
-    session
-});
+import { enqueueEvent } from "../automation/outbox/index.js";
+
+const result = await enqueueEvent(event, { session });
 ```
 
-M5 must confirm the final export path and exact response
-contract before feature development begins.
+The operation returns:
 
-The enqueue operation must not start or commit an
+```javascript
+{
+    eventId,
+    status,
+    duplicate
+}
+```
+
+The session must belong to an active MongoDB transaction.
+
+The enqueue operation does not start, commit or abort an
 independent transaction.
+
+The event and business record must use the same session.
+
+The event must not become available to the dispatch worker
+until the transaction commits.
+
+Duplicate event identifiers return the existing outbox record
+information. Publishers must reuse the identifier for retries
+of the same logical operation.
+
+The authoritative event validation rules are implemented in
+the Automation module.
 
 ## 4. Event Structure
 
@@ -182,3 +207,34 @@ features may be completed during M5's assigned feature work.
 
 The contract status may be changed to Approved only after
 M1 and M5 verify the implementation and tests.
+
+## 11. Worker Lifecycle and Recovery
+
+Automation and Outbox workers are initialized after MongoDB
+connects and their required indexes have been initialized.
+
+Shutdown stops accepting additional HTTP connections and
+prevents workers from starting additional processing passes.
+
+Active worker operations must finish before the shared
+MongoDB connection is closed.
+
+The Outbox uses atomic claims and a unique identifier for
+each claim. An outdated claim cannot overwrite the outcome
+of a newer claim.
+
+Expired claims may be recovered while dispatch attempts
+remain available.
+
+Exhausted events are retained with FAILED status and
+RETRIES_EXHAUSTED error code for operational inspection.
+
+FAILED does not guarantee that the downstream operation
+never occurred. An interrupted dispatch may have reached
+Automation before its final acknowledgement was persisted.
+
+Downstream event and execution idempotency remains mandatory.
+
+Dispatch errors are stored using controlled messages and
+validated error codes. Raw provider error messages and
+credentials must not be persisted.

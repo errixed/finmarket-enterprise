@@ -9,22 +9,19 @@ import {
     stopOutboxWorker
 } from "./outbox/index.js";
 
-// Called once from server.js after the MongoDB connection is open.
-//
-//  1. Builds the indexes. The unique indexes on ActivityEvent.eventId and on
-//     AutomationExecution(eventId, automationRuleId) are what guarantee
-//     duplicate prevention, so the server waits for them before serving.
-//  2. Starts the scheduled-action worker (disable with
-//     AUTOMATION_WORKER_ENABLED=false; interval in milliseconds with
-//     AUTOMATION_WORKER_INTERVAL_MS, default 30000).
-//  3. Starts the transactional outbox dispatch worker (disable with
-//     OUTBOX_WORKER_ENABLED=false; see outbox/README.md for settings).
-
 let worker = null;
+let shutdownPromise = null;
 
 export default async function initializeAutomation({
-    startWorker = process.env.AUTOMATION_WORKER_ENABLED !== "false"
+    startWorker =
+        process.env.AUTOMATION_WORKER_ENABLED !== "false"
 } = {}) {
+    if (shutdownPromise) {
+        throw new Error(
+            "Automation workers are shutting down."
+        );
+    }
+
     await Promise.all([
         AutomationRule.init(),
         ActivityEvent.init(),
@@ -32,14 +29,22 @@ export default async function initializeAutomation({
         OutboxEvent.init()
     ]);
 
-    console.log("Automation collections initialized.");
+    console.log(
+        "Automation collections initialized."
+    );
 
     if (startWorker && !worker) {
-        const intervalMs = Number(process.env.AUTOMATION_WORKER_INTERVAL_MS);
+        const intervalMs = Number(
+            process.env.AUTOMATION_WORKER_INTERVAL_MS
+        );
 
         worker = createAutomationWorker(
-            Number.isInteger(intervalMs) && intervalMs >= 1000 ? { intervalMs } : {}
+            Number.isInteger(intervalMs) &&
+            intervalMs >= 1000
+                ? { intervalMs }
+                : {}
         );
+
         worker.start();
 
         console.log("Automation worker started.");
@@ -48,7 +53,9 @@ export default async function initializeAutomation({
     const outboxConfig = readOutboxConfig();
 
     if (startWorker && outboxConfig.enabled) {
-        startOutboxWorker({ config: outboxConfig });
+        startOutboxWorker({
+            config: outboxConfig
+        });
 
         console.log("Outbox worker started.");
     }
@@ -57,7 +64,22 @@ export default async function initializeAutomation({
 }
 
 export function stopAutomationWorker() {
-    worker?.stop();
-    worker = null;
-    stopOutboxWorker();
+    if (shutdownPromise) {
+        return shutdownPromise;
+    }
+
+    const currentWorker = worker;
+
+    shutdownPromise = Promise.all([
+        currentWorker?.stop(),
+        stopOutboxWorker()
+    ]).finally(() => {
+        if (worker === currentWorker) {
+            worker = null;
+        }
+
+        shutdownPromise = null;
+    });
+
+    return shutdownPromise;
 }
