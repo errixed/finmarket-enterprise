@@ -51,27 +51,82 @@ function memoryRepository() {
             return { ...stored };
         },
 
-        async claimNext({ now, workerId, leaseMs }) {
+        async claimNext({
+            now,
+            workerId,
+            leaseMs,
+            maxAttempts = Number.MAX_SAFE_INTEGER
+        }) {
             const record = records
-                .filter(
-                    (item) =>
-                        (item.status === "PENDING" && item.nextAttemptAt <= now) ||
-                        (item.status === "PROCESSING" && item.lockedUntil < now)
+                .filter(item =>
+                    item.attempts < maxAttempts &&
+                    (
+                        (
+                            item.status === "PENDING" &&
+                            item.nextAttemptAt <= now
+                        ) ||
+                        (
+                            item.status === "PROCESSING" &&
+                            item.lockedUntil <= now
+                        )
+                    )
                 )
-                .sort((a, b) => a.nextAttemptAt - b.nextAttemptAt)[0];
+                .sort(
+                    (a, b) =>
+                        a.nextAttemptAt -
+                        b.nextAttemptAt
+                )[0];
 
             if (!record) return null;
 
             Object.assign(record, {
                 status: "PROCESSING",
                 lockedBy: workerId,
-                lockedUntil: new Date(now.getTime() + leaseMs),
+                lockedUntil: new Date(
+                    now.getTime() + leaseMs
+                ),
                 attempts: record.attempts + 1
             });
 
             return { ...record };
         },
 
+        async failExhaustedEvents({
+            now,
+            maxAttempts
+        }) {
+            let modified = 0;
+
+            for (const record of records) {
+                const exhausted =
+                    record.attempts >= maxAttempts;
+
+                const eligible =
+                    record.status === "PENDING" ||
+                    (
+                        record.status === "PROCESSING" &&
+                        record.lockedUntil <= now
+                    );
+
+                if (!exhausted || !eligible) {
+                    continue;
+                }
+
+                Object.assign(record, {
+                    status: "FAILED",
+                    failedAt: now,
+                    lockedBy: null,
+                    lockedUntil: null,
+                    lastError:
+                        "Dispatch attempt limit reached; review the final outcome.",
+                    lastErrorCode: "RETRIES_EXHAUSTED"
+                });
+
+                modified += 1;
+            }
+
+            return modified;
+        },
         async markDispatched(id, { workerId, now }) {
             const record = find(id);
             if (record?.lockedBy !== workerId) return null;
@@ -114,7 +169,7 @@ const testConfig = {
     leaseMs: 10_000
 };
 
-const silentLogger = { warn() {}, error() {} };
+const silentLogger = { warn() { }, error() { } };
 
 describe("Outbox configuration", () => {
     test("backoff grows exponentially and is capped", () => {
@@ -264,7 +319,10 @@ describe("Outbox worker", () => {
 
         assert.equal((await worker.tick()).retried, 1);
         assert.equal(repository.records[0].status, "PENDING");
-        assert.equal(repository.records[0].lastError, "database unavailable");
+        assert.equal(
+            repository.records[0].lastError,
+            "Event dispatch failed due to a temporary or unknown error."
+        );
 
         // Not due yet: nothing is claimed.
         assert.equal((await worker.tick()).claimed, 0);
@@ -307,14 +365,14 @@ describe("Outbox worker", () => {
     });
 
     test("an expired lease is recovered by another worker", async () => {
-        const { repository, clock } = await setup({ dispatch: async () => {} });
+        const { repository, clock } = await setup({ dispatch: async () => { } });
 
         // Worker A claims the record and then "crashes" before finishing.
         await repository.claimNext({ now: clock.now, workerId: "crashed", leaseMs: testConfig.leaseMs });
 
         const workerB = createOutboxWorker({
             repository,
-            dispatch: async () => {},
+            dispatch: async () => { },
             config: testConfig,
             clock: () => clock.now,
             workerId: "worker-b",
@@ -343,17 +401,17 @@ describe("Outbox worker", () => {
         assert.equal((await first).dispatched, 1);
     });
 
-    test("start and stop control the polling loop", () => {
+    test("start and stop control the polling loop", async () => {
         const worker = createOutboxWorker({
             repository: memoryRepository(),
-            dispatch: async () => {},
+            dispatch: async () => { },
             config: testConfig,
             logger: silentLogger
         });
 
         worker.start();
         assert.equal(worker.isRunning, true);
-        worker.stop();
+        await worker.stop();
         assert.equal(worker.isRunning, false);
     });
 });

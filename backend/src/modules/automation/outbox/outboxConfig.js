@@ -52,15 +52,38 @@ export function isPermanentError(error) {
 
 // Short, safe message for inspection. No stack traces, no connection strings.
 export function sanitizeError(error) {
-    const raw = typeof error?.message === "string" ? error.message : "Dispatch failed.";
-    const cleaned = raw
-        .replace(/mongodb(\+srv)?:\/\/\S+/gi, "[redacted-uri]")
-        .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
-        .replace(/\s+/g, " ")
-        .trim();
+    const status = Number(error?.statusCode);
+
+    const code =
+        typeof error?.code === "string" &&
+            /^[A-Z][A-Z0-9_]{0,99}$/.test(error.code)
+            ? error.code
+            : null;
+
+    if (isPermanentError(error)) {
+        return {
+            message: "Event dispatch was rejected.",
+            code: code ?? "DISPATCH_REJECTED"
+        };
+    }
+
+    if (status === 429) {
+        return {
+            message: "Event dispatch was rate limited.",
+            code: code ?? "RATE_LIMITED"
+        };
+    }
+
+    if (status === 408) {
+        return {
+            message: "Event dispatch timed out.",
+            code: code ?? "DISPATCH_TIMEOUT"
+        };
+    }
 
     return {
-        message: cleaned.slice(0, 500) || "Dispatch failed.",
-        code: typeof error?.code === "string" ? error.code.slice(0, 100) : null
+        message:
+            "Event dispatch failed due to a temporary or unknown error.",
+        code: code ?? "DISPATCH_FAILED"
     };
 }

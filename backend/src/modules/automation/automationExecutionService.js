@@ -6,6 +6,9 @@ import {
     DEFAULT_EMAIL_CONTENT,
     DELIVERY_ACTIONS
 } from "./automationConstants.js";
+import {
+    sanitizeError
+} from "./outbox/outboxConfig.js";
 
 // Runs automation actions that have been matched and persisted as
 // AutomationExecution documents. It is used both right after an event is
@@ -22,7 +25,7 @@ import {
 //  * an action whose outcome is unknown is never repeated automatically.
 
 const safeMessage = (error) =>
-    String(error?.message ?? "Unknown error").slice(0, 300);
+    sanitizeError(error).message;
 
 export function createExecutionService({
     repository = automationRepository,
@@ -224,17 +227,43 @@ export function createExecutionService({
     // One worker pass: mark abandoned work, then run what is due. Safe to
     // call from several processes at once because every run starts with an
     // atomic claim.
-    async function processDue({ limit = 25 } = {}) {
-        const now = clock();
-        const uncertain = await repository.markStaleExecutionsUncertain(now, retry.leaseMs);
-        const ids = await repository.findDueExecutionIds(now, limit);
+    async function processDue({
+        limit = 25,
+        shouldStop = () => false
+    } = {}) {
+        const summary = {
+            uncertain: 0,
+            due: 0,
+            claimed: 0
+        };
 
-        const summary = { uncertain, due: ids.length, claimed: 0 };
+        if (shouldStop()) return summary;
+
+        const now = clock();
+
+        summary.uncertain =
+            await repository.markStaleExecutionsUncertain(
+                now,
+                retry.leaseMs
+            );
+
+        if (shouldStop()) return summary;
+
+        const ids = await repository.findDueExecutionIds(
+            now,
+            limit
+        );
+
+        summary.due = ids.length;
 
         for (const id of ids) {
+            if (shouldStop()) break;
+
             const result = await runExecutionById(id);
 
-            if (result) summary.claimed += 1;
+            if (result) {
+                summary.claimed += 1;
+            }
         }
 
         return summary;

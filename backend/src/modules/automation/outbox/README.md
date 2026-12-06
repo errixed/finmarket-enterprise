@@ -101,3 +101,38 @@ docker compose exec \
 Covered: commit and rollback atomicity, no dispatch before commit, duplicate
 `eventId`, end-to-end rule execution, crash/restart lease recovery without
 duplicate actions, permanent failure, retry exhaustion.
+
+## Graceful Shutdown
+
+The shared server awaits stopAutomationWorker(), which
+drains both the Automation and Outbox workers.
+
+Worker stop functions are asynchronous. They cancel future
+polling and wait for active processing to finish.
+
+An event already claimed during shutdown is allowed to
+finish. Additional events are not claimed after shutdown
+has been requested.
+
+Each claim uses a unique ownership identifier to prevent
+stale workers from overwriting newer claims.
+
+Expired leases may be recovered only while the configured
+attempt limit has not been reached.
+
+An exhausted event is retained for operational review.
+The final downstream outcome must be inspected before any
+manual replay is considered.
+
+Stored dispatch errors use controlled messages rather than
+raw exception messages.
+
+## Shared Shutdown Configuration
+
+SHUTDOWN_TIMEOUT_MS defaults to 60000 milliseconds.
+
+Docker Compose provides a 70-second backend stop grace
+period by default.
+
+The Docker grace period must remain longer than the
+application shutdown deadline.
