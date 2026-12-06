@@ -30,6 +30,9 @@ import {
 import { ROUTES } from "@/config/routes";
 
 import styles from "./LoginPage.module.css";
+import {
+    useSearchParams
+} from "next/navigation";
 
 type LoginErrors = {
     email?: string;
@@ -37,6 +40,10 @@ type LoginErrors = {
 };
 
 export default function LoginPage() {
+    const searchParams = useSearchParams();
+
+    const passwordChanged =
+        searchParams.get("passwordChanged") === "true";
     const { login, status } = useAuth();
 
     const [email, setEmail] = useState("");
@@ -126,7 +133,12 @@ export default function LoginPage() {
                     Sign in to your FinMarket account.
                 </p>
             </div>
-
+            {passwordChanged && (
+                <Alert variant="success">
+                    Password changed successfully.
+                    Sign in using your new password.
+                </Alert>
+            )}
             {serverError && (
                 <Alert variant="error">
                     {serverError}

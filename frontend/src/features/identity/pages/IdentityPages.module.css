@@ -1,0 +1,176 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-6);
+}
+
+.authPage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-6);
+}
+
+.heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+}
+
+.heading h1 {
+    margin: 0;
+    color: var(--color-heading);
+    font-size: var(--font-size-3xl);
+}
+
+.heading p {
+    margin: 0;
+    color: var(--color-text-secondary);
+    line-height: 1.6;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-5);
+}
+
+.fieldGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-5);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--spacing-3);
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: var(--spacing-4);
+    align-items: end;
+    margin-bottom: var(--spacing-5);
+}
+
+.summaryGrid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-4);
+}
+
+.summaryItem {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2);
+}
+
+.summaryItem dt {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.summaryItem dd {
+    margin: 0;
+    font-weight: var(--font-weight-medium);
+    overflow-wrap: anywhere;
+}
+
+.optionGroup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-3);
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.optionGroup legend {
+    font-weight: var(--font-weight-medium);
+    margin-bottom: var(--spacing-3);
+}
+
+.checkbox {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    font-size: var(--font-size-sm);
+}
+
+.checkbox input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-primary);
+}
+
+.permissionList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-3);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.permissionList li {
+    padding: var(--spacing-3);
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
+}
+
+.tableActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2);
+}
+
+.link {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-medium);
+}
+
+.link:hover {
+    text-decoration: underline;
+}
+
+.muted {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.error {
+    color: var(--color-danger);
+    font-size: var(--font-size-sm);
+}
+
+.footer {
+    text-align: center;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.footer a {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-medium);
+}
+
+.profileFields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+}
+
+@media (max-width: 768px) {
+    .fieldGrid,
+    .filters,
+    .summaryGrid,
+    .permissionList {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

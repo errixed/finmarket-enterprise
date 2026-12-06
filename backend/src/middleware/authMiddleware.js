@@ -50,7 +50,13 @@ export async function authenticate(req, res, next) {
         if (
             !payload ||
             typeof payload !== "object" ||
-            !/^[a-f0-9]{24}$/i.test(payload.sub)
+            typeof payload.sub !== "string" ||
+            !/^[a-f0-9]{24}$/i.test(payload.sub) ||
+            !Number.isSafeInteger(payload.exp) ||
+            payload.exp <= Math.floor(Date.now() / 1000) ||
+            !Number.isSafeInteger(payload.tokenVersion) ||
+            payload.tokenVersion < 0 ||
+            !Object.values(ROLES).includes(payload.role)
         ) {
             throw new AppError(
                 "Invalid authentication token.",
@@ -72,8 +78,9 @@ export async function authenticate(req, res, next) {
             );
         }
         if (
-            (payload.tokenVersion ?? 0) !==
-            (user.tokenVersion ?? 0)
+            payload.tokenVersion !==
+            (user.tokenVersion ?? 0) ||
+            payload.role !== user.role
         ) {
             throw new AppError(
                 "Authentication token is no longer valid.",
@@ -106,7 +113,8 @@ export async function authenticate(req, res, next) {
             role: user.role,
             advisorId,
             name: user.name,
-            email: user.email
+            email: user.email,
+            tokenVersion: user.tokenVersion ?? 0
         };
 
         req.user = req.auth;

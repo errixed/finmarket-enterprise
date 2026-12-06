@@ -1,6 +1,18 @@
 import { assignmentService } from "./assignmentService.js";
 
 export const assignmentController = {
+    async listRelationships(req, res) {
+        const relationships =
+            await assignmentService.listRelationships(
+                req.auth
+            );
+
+        return res.status(200).json({
+            success: true,
+            count: relationships.length,
+            data: relationships
+        });
+    },
     async invite(req, res) {
         const result = await assignmentService.invite(
             req.body,
