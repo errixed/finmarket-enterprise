@@ -97,10 +97,15 @@ export const identityRepository = {
         return profile;
     },
 
-    async updateAdvisorProfile(id, changes) {
-        return AdvisorProfile.findByIdAndUpdate(
-            id,
-            { $set: changes },
+    async updateAdvisorProfile(id, changes, userId) {
+        return AdvisorProfile.findOneAndUpdate(
+            {
+                _id: id,
+                userId
+            },
+            {
+                $set: changes
+            },
             {
                 returnDocument: "after",
                 runValidators: true
@@ -108,7 +113,12 @@ export const identityRepository = {
         );
     },
 
-    async updateOwnAccount(id, changes, expectedPasswordHash) {
+    async updateOwnAccount(
+        id,
+        changes,
+        expectedPasswordHash,
+        expectedTokenVersion
+    ) {
         const filter = {
             _id: id,
             isActive: true
@@ -116,6 +126,10 @@ export const identityRepository = {
 
         if (expectedPasswordHash !== undefined) {
             filter.passwordHash = expectedPasswordHash;
+        }
+
+        if (expectedTokenVersion !== undefined) {
+            filter.tokenVersion = expectedTokenVersion;
         }
 
         return User.findOneAndUpdate(
@@ -129,14 +143,24 @@ export const identityRepository = {
             }
         );
     },
+    async changePassword(
+        id,
+        expectedHash,
+        newHash,
+        expectedTokenVersion
+    ) {
+        const filter = {
+            _id: id,
+            passwordHash: expectedHash,
+            isActive: true
+        };
 
-    async changePassword(id, expectedHash, newHash) {
+        if (expectedTokenVersion !== undefined) {
+            filter.tokenVersion = expectedTokenVersion;
+        }
+
         return User.findOneAndUpdate(
-            {
-                _id: id,
-                passwordHash: expectedHash,
-                isActive: true
-            },
+            filter,
             {
                 $set: {
                     passwordHash: newHash

@@ -1,7 +1,13 @@
 import AutomationRule from "./models/AutomationRule.js";
 import ActivityEvent from "./models/ActivityEvent.js";
 import AutomationExecution from "./models/AutomationExecution.js";
+import OutboxEvent from "./models/OutboxEvent.js";
 import createAutomationWorker from "./automationWorker.js";
+import {
+    readOutboxConfig,
+    startOutboxWorker,
+    stopOutboxWorker
+} from "./outbox/index.js";
 
 // Called once from server.js after the MongoDB connection is open.
 //
@@ -11,6 +17,8 @@ import createAutomationWorker from "./automationWorker.js";
 //  2. Starts the scheduled-action worker (disable with
 //     AUTOMATION_WORKER_ENABLED=false; interval in milliseconds with
 //     AUTOMATION_WORKER_INTERVAL_MS, default 30000).
+//  3. Starts the transactional outbox dispatch worker (disable with
+//     OUTBOX_WORKER_ENABLED=false; see outbox/README.md for settings).
 
 let worker = null;
 
@@ -20,7 +28,8 @@ export default async function initializeAutomation({
     await Promise.all([
         AutomationRule.init(),
         ActivityEvent.init(),
-        AutomationExecution.init()
+        AutomationExecution.init(),
+        OutboxEvent.init()
     ]);
 
     console.log("Automation collections initialized.");
@@ -36,10 +45,19 @@ export default async function initializeAutomation({
         console.log("Automation worker started.");
     }
 
+    const outboxConfig = readOutboxConfig();
+
+    if (startWorker && outboxConfig.enabled) {
+        startOutboxWorker({ config: outboxConfig });
+
+        console.log("Outbox worker started.");
+    }
+
     return worker;
 }
 
 export function stopAutomationWorker() {
     worker?.stop();
     worker = null;
+    stopOutboxWorker();
 }

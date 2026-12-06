@@ -211,7 +211,8 @@ describe("Automation contracts", () => {
             const allowed = new Set([
                 "automationRepository.js",
                 "automationAdapters.js",
-                "initializeAutomation.js"
+                "initializeAutomation.js",
+                path.join("outbox", "outboxRepository.js")
             ]);
 
             for (const file of files) {

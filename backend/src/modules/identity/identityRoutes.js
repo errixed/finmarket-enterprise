@@ -47,7 +47,12 @@ advisorRoutes.get(
     "/",
     identityController.listAdvisors
 );
-
+advisorRoutes.get(
+    "/me",
+    authenticate,
+    authorizePermissions("MANAGE_OWN_PROFILE"),
+    identityController.getOwnAdvisorProfile
+);
 advisorRoutes.get(
     "/:id",
     identityController.getAdvisor

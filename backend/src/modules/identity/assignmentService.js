@@ -5,7 +5,9 @@ import {
     ASSIGNMENT_STATUSES as STATUS,
     ROLES
 } from "./identityConstants.js";
-
+import {
+    authorizationService
+} from "./authorizationService.js";
 import {
     fail,
     normalizeEmail,
@@ -70,6 +72,27 @@ async function requireInvitationOwner(id, auth) {
 }
 
 export const assignmentService = {
+    async listRelationships(auth) {
+        if (auth?.role === ROLES.ADVISOR) {
+            return assignmentRepository.listForAdvisor(
+                requireAdvisor(auth)
+            );
+        }
+
+        if (
+            auth?.role === ROLES.MARKETING_SPECIALIST
+        ) {
+            return assignmentRepository.listForSpecialist(
+                requireSpecialist(auth)
+            );
+        }
+
+        fail(
+            "Access denied.",
+            403,
+            "FORBIDDEN"
+        );
+    },
     async invite(data, auth) {
         const advisorId = requireAdvisor(auth);
 
@@ -80,9 +103,34 @@ export const assignmentService = {
             "specialistEmail"
         ]);
 
+        const hasId =
+            data.specialistUserId !== undefined;
+
+        const hasEmail =
+            data.specialistEmail !== undefined;
+
+        if (hasId === hasEmail) {
+            fail(
+                "Provide exactly one of specialistUserId or specialistEmail."
+            );
+        }
+
+        const advisorAvailable =
+            await authorizationService.advisorExists(
+                advisorId
+            );
+
+        if (!advisorAvailable) {
+            fail(
+                "Advisor account unavailable.",
+                403,
+                "FORBIDDEN"
+            );
+        }
+
         let specialist;
 
-        if (data.specialistUserId !== undefined) {
+        if (hasId) {
             const specialistUserId = validId(
                 data.specialistUserId,
                 "Specialist User ID"
@@ -92,7 +140,7 @@ export const assignmentService = {
                 await identityRepository.findUserById(
                     specialistUserId
                 );
-        } else if (data.specialistEmail !== undefined) {
+        } else {
             const email = normalizeEmail(
                 data.specialistEmail
             );
@@ -101,10 +149,6 @@ export const assignmentService = {
                 await identityRepository.findUserByEmail(
                     email
                 );
-        } else {
-            fail(
-                "Provide specialistUserId or specialistEmail."
-            );
         }
 
         if (
@@ -133,16 +177,24 @@ export const assignmentService = {
             );
         }
 
-        const invitation =
-            await assignmentRepository.create({
+        try {
+            return await assignmentRepository.create({
                 advisorId,
                 specialistUserId: specialist._id,
                 status: STATUS.PENDING
             });
+        } catch (error) {
+            if (error?.code === 11000) {
+                fail(
+                    "An active invitation or assignment already exists.",
+                    409,
+                    "DUPLICATE_ASSIGNMENT"
+                );
+            }
 
-        return invitation;
+            throw error;
+        }
     },
-
     async listInvitations(auth) {
         if (auth.role === ROLES.ADVISOR) {
             return assignmentRepository.listForAdvisor(
@@ -169,7 +221,46 @@ export const assignmentService = {
         const specialistUserId =
             requireSpecialist(auth);
 
-        await requireInvitationOwner(id, auth);
+        const record =
+            await requireInvitationOwner(id, auth);
+
+        if (record.status !== STATUS.PENDING) {
+            fail(
+                "Invitation is no longer pending.",
+                409,
+                "INVALID_ASSIGNMENT_STATE"
+            );
+        }
+
+        const advisorAvailable =
+            await authorizationService.advisorExists(
+                String(record.advisorId)
+            );
+
+        if (!advisorAvailable) {
+            fail(
+                "The inviting advisor is no longer available.",
+                409,
+                "ADVISOR_UNAVAILABLE"
+            );
+        }
+
+        const specialist =
+            await identityRepository.findUserById(
+                specialistUserId
+            );
+
+        if (
+            !specialist ||
+            !specialist.isActive ||
+            specialist.role !== ROLES.MARKETING_SPECIALIST
+        ) {
+            fail(
+                "Specialist account unavailable.",
+                401,
+                "UNAUTHORIZED"
+            );
+        }
 
         const accepted =
             await assignmentRepository.accept(

@@ -199,3 +199,100 @@ No feature may expose raw internal server errors.
 Business event publishers must follow OUTBOX_CONTRACT.md.
 
 No module may introduce a separate event retry engine.
+
+## Member 1 Identity Extensions
+
+GET /advisors/me
+
+Returns the authenticated advisor's own profile,
+including private profile information.
+
+Requires an active Financial Advisor account and
+MANAGE_OWN_PROFILE permission.
+
+This route is distinct from the public advisor detail
+endpoint.
+
+GET /advisor-assignments/history
+
+Returns relationship history scoped to the authenticated
+Financial Advisor or Marketing Specialist.
+
+The response includes pending, accepted, declined and
+revoked relationships.
+
+Existing invitation and assignment endpoints retain
+their original response behavior.
+
+These endpoints do not grant campaign access.
+Campaign access requires the accepted relationship and
+explicit authorized campaign assignment.
+
+## Identity Security and Data Integrity
+
+### Authentication
+
+JWT authentication requires a valid HS256 signature,
+issuer, audience, subject, expiration, role and
+non-negative integer token version.
+
+The authenticated user must exist and remain active.
+The token role and version must match the stored user.
+
+Password changes and account deactivation invalidate
+previously issued authentication tokens.
+
+### Account Updates
+
+Email changes require verification of the current password.
+
+Account and password updates use conditional atomic
+database operations to prevent stale credential updates.
+
+Concurrent duplicate email requests return HTTP 409
+with the DUPLICATE_EMAIL error code.
+
+### Advisor Profiles
+
+GET /advisors/me returns the authenticated advisor's
+own profile regardless of public visibility.
+
+Profile updates require ownership at both the service
+and repository levels.
+
+Public endpoints expose only public profiles belonging
+to active Advisor accounts.
+
+### Collaboration
+
+Invitation requests must contain exactly one of:
+
+- specialistUserId
+- specialistEmail
+
+Concurrent duplicate invitation requests return HTTP 409
+with the DUPLICATE_ASSIGNMENT error code.
+
+Invitations cannot be accepted from unavailable or
+inactive advisors.
+
+Relationship transitions remain conditional and atomic.
+
+An accepted relationship does not independently grant
+campaign access. Explicit campaign assignment and
+resource authorization are also required.
+
+### Error Codes
+
+| Status | Code | Purpose |
+|---|---|---|
+| 401 | INVALID_TOKEN | Invalid or obsolete JWT |
+| 401 | INVALID_CREDENTIALS | Incorrect password |
+| 401 | UNAUTHORIZED | Authentication or account unavailable |
+| 403 | FORBIDDEN | Unauthorized operation |
+| 409 | DUPLICATE_EMAIL | Email already registered |
+| 409 | DUPLICATE_ASSIGNMENT | Active relationship already exists |
+| 409 | ACCOUNT_UPDATE_CONFLICT | Concurrent account update |
+| 409 | PASSWORD_UPDATE_CONFLICT | Concurrent credential update |
+| 409 | ADVISOR_UNAVAILABLE | Inviting advisor is unavailable |
+| 409 | INVALID_ASSIGNMENT_STATE | Invalid relationship transition |

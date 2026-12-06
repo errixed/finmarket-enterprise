@@ -16,6 +16,12 @@ import type {
 } from "@/types/auth";
 
 export const identityApi = {
+    getOwnAdvisorProfile(signal?: AbortSignal) {
+        return apiClient.get<AdvisorProfile>(
+            "/advisors/me",
+            { signal }
+        );
+    },
     login(
         credentials: LoginCredentials,
         signal?: AbortSignal
