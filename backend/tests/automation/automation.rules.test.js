@@ -344,6 +344,34 @@ describe("Automation rule validation", () => {
             }
         });
 
+        test("search matches rule names literally and stays within the owner's rules", async () => {
+            const searcher = await createAdvisor("Searcher");
+
+            await create(ruleBody({ name: "Welcome (VIP) leads" }), searcher);
+            await create(ruleBody({ name: "Follow up quietly" }), searcher);
+            await create(ruleBody({ name: "Welcome (VIP) leads" }), other);
+
+            const found = await server.request("GET", `/automations?search=${encodeURIComponent("(vip)")}`, {
+                token: searcher.token
+            });
+
+            assert.equal(found.status, 200);
+            assert.deepEqual(found.body.data.map((rule) => rule.name), ["Welcome (VIP) leads"]);
+
+            // Regex characters are matched as plain text, not as a pattern.
+            const literal = await server.request("GET", `/automations?search=${encodeURIComponent(".*")}`, {
+                token: searcher.token
+            });
+
+            assert.equal(literal.body.data.length, 0);
+
+            for (const query of ["search=", `search=${"x".repeat(101)}`, "search[$ne]=a"]) {
+                const response = await server.request("GET", `/automations?${query}`, { token: searcher.token });
+
+                assert.equal(response.status, 400, query);
+            }
+        });
+
         test("pagination is stable: no gaps or repeats across pages", async () => {
             const fresh = await createAdvisor("Pager");
 
