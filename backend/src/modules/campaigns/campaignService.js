@@ -361,6 +361,7 @@ export function createCampaignService(repo = repository) {
         campaignId,
         changes,
         version: current.__v,
+        previousStatus,
         specialistUserId,
       });
       if (!updated)

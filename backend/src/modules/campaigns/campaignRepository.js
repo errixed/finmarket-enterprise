@@ -1,3 +1,6 @@
+import mongoose from "mongoose";
+import { runInTransaction } from "../../utils/runInTransaction.js";
+import { enqueueEvent } from "../automation/outbox/index.js";
 import Campaign from "./models/Campaign.js";
 import Template from "./models/Template.js";
 import AdvisorProfile from "../identity/models/AdvisorProfile.js";
@@ -45,8 +48,28 @@ export async function createTemplate(data) {
     return plain(await Template.create(data));
 }
 
+async function publishCampaign(campaign, eventType, session) {
+    const advisor = await AdvisorProfile.findById(campaign.advisorId).session(session).lean();
+    if (!advisor) throw new Error("Campaign owner profile unavailable.");
+    const entityId = String(campaign._id);
+    await enqueueEvent({
+        eventId: `${eventType}:${entityId}`,
+        eventType, entityType: "CAMPAIGN", entityId,
+        ownerId: String(advisor.userId), campaignId: entityId,
+        occurredAt: campaign.updatedAt,
+    }, { session });
+}
+
 export async function createCampaign(data) {
-    return plain(await Campaign.create(data));
+    const _id = new mongoose.Types.ObjectId();
+    return runInTransaction(async session => {
+        const [campaign] = await Campaign.create([{ ...data, _id }], { session });
+        await publishCampaign(campaign, "CAMPAIGN_CREATED", session);
+        if (campaign.status === "ACTIVE") {
+            await publishCampaign(campaign, "CAMPAIGN_ACTIVATED", session);
+        }
+        return plain(campaign);
+    });
 }
 
 export function listCampaigns({
@@ -82,9 +105,12 @@ export async function updateCampaign({
     campaignId,
     changes,
     version,
-    specialistUserId
+    specialistUserId,
+    previousStatus
 }) {
-    return Campaign.findOneAndUpdate(
+    const eventType = changes.status !== previousStatus ? ({ ACTIVE: "CAMPAIGN_ACTIVATED", COMPLETED: "CAMPAIGN_COMPLETED" })[changes.status] : undefined;
+    const write = async session => {
+    const updated = await Campaign.findOneAndUpdate(
         {
             _id: campaignId,
             advisorId,
@@ -99,9 +125,14 @@ export async function updateCampaign({
         },
         {
             returnDocument: "after",
-            runValidators: true
+            runValidators: true,
+            ...(session ? { session } : {})
         }
     ).lean();
+    if (updated && eventType) await publishCampaign(updated, eventType, session);
+    return updated;
+    };
+    return eventType ? runInTransaction(write) : write();
 }
 
 export function listTemplates({
