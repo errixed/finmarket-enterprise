@@ -1,14 +1,14 @@
-import FeaturePlaceholder from "@/components/FeaturePlaceholder";
-
-export default function CampaignSpecialistsPage(    { id }: { id: string }
-) {
-    return (
-        <FeaturePlaceholder
-            title="Campaign Specialists"
-            description="Manage campaign specialist assignments."
-            owner="M3"
-            backHref="/campaigns"
-            resourceId={id}
-        />
-    );
+"use client";
+import { useCallback, useState } from "react";
+import { useAuth } from "@/auth/AuthContext";
+import { PageHeader, Card, DataTable, Select, Button, Alert, ConfirmDialog, ErrorState } from "@/components/ui";
+import { collaborationApi } from "@/features/identity/api/collaborationApi";
+import { campaignApi, type Specialist } from "../api/campaignApi";
+import { useCampaignResource } from "../hooks/useCampaignResource";
+import { useCampaignMutation } from "../hooks/useCampaignMutation";
+import { Resource } from "../components/Resource";
+import styles from "../components/Campaign.module.css";
+export default function CampaignSpecialistsPage({id}:{id:string}){const {role}=useAuth();return role==="ADVISOR"?<Assignments id={id}/>:<ErrorState message="Advisor access required."/>;}
+function Assignments({id}:{id:string}){const load=useCallback((signal:AbortSignal)=>campaignApi.specialists(id,signal),[id]);const state=useCampaignResource(load);const relationships=useCampaignResource(collaborationApi.listAssignments);const mutation=useCampaignMutation();const [selected,setSelected]=useState("");const [remove,setRemove]=useState<Specialist|null>(null);const [success,setSuccess]=useState("");
+ return <div className={styles.stack}><PageHeader title="Campaign specialists" backHref={`/campaigns/${id}`}/>{mutation.error&&<Alert variant="error">{mutation.error}</Alert>}{success&&<Alert variant="success">{success}</Alert>}<Resource state={state}>{assigned=><><Card title="Assign accepted specialist"><Resource state={relationships}>{data=><form className={styles.actions} onSubmit={e=>{e.preventDefault();void mutation.execute(async()=>{await campaignApi.assign(id,selected);setSelected("");setSuccess("Specialist assigned.");state.reload();});}}><Select label="Specialist" placeholder="Select specialist" required value={selected} onChange={e=>setSelected(e.target.value)} options={data.filter(r=>r.status==="ACCEPTED").flatMap(r=>{const u=r.specialistUserId;if(!u)return [];const value=typeof u==="string"?u:u._id;return assigned.some(a=>a.userId===value)?[]:[{value,label:typeof u==="string"?u:u.name}];})}/><Button type="submit" loading={mutation.pending} disabled={!selected}>Assign</Button></form>}</Resource></Card><Card title="Assigned specialists"><DataTable data={assigned} getRowId={r=>r.userId} columns={[{key:"name",header:"Name",render:r=>r.name??"Unavailable specialist"}]} actions={r=><Button variant="danger" onClick={()=>setRemove(r)}>Remove</Button>}/></Card></>}</Resource><ConfirmDialog open={remove!==null} title="Remove specialist?" description="Campaign access will be revoked." pending={mutation.pending} onClose={()=>setRemove(null)} onConfirm={async()=>{if(!remove)return;const ok=await mutation.execute(async()=>{await campaignApi.remove(id,remove.userId);});if(ok){setRemove(null);setSuccess("Specialist removed.");state.reload();}}}/></div>;
 }
