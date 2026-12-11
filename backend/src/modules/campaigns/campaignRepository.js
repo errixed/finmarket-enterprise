@@ -226,3 +226,13 @@ export async function findAudience({
         }))
         .sort((a, b) => a.name.localeCompare(b.name));
 }
+
+export function listDueCampaigns(now, limit = 25) {
+    return Campaign.find({ status: "SCHEDULED", scheduledAt: { $lte: now }, activationFailure: null })
+        .sort({ scheduledAt: 1, _id: 1 }).limit(limit).lean();
+}
+
+export function recordActivationFailure(campaign, message) {
+    return Campaign.updateOne({ _id: campaign._id, __v: campaign.__v, status: "SCHEDULED" },
+        { $set: { activationFailure: message }, $inc: { __v: 1 } });
+}

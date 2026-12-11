@@ -294,7 +294,7 @@ export function createCampaignService(repo = repository) {
       return campaign;
     },
 
-    async updateCampaign({ advisorId, campaignId, payload, specialistUserId }) {
+    async updateCampaign({ advisorId, campaignId, payload, specialistUserId, dueVersion }) {
       requireObjectId(advisorId, "advisorId");
       requireObjectId(campaignId, "campaignId");
       validateFields(payload, MUTABLE_FIELDS);
@@ -317,7 +317,13 @@ export function createCampaignService(repo = repository) {
       ) {
         fail("Campaign access denied.", 403, "FORBIDDEN");
       }
+      if (dueVersion !== undefined && (current.__v !== dueVersion ||
+          current.status !== "SCHEDULED" || !current.scheduledAt ||
+          new Date(current.scheduledAt) > new Date() || current.activationFailure)) {
+        fail("Scheduled campaign changed concurrently.", 409, "CAMPAIGN_CONFLICT");
+      }
       const changes = normalizeCampaignFields(payload);
+      if (dueVersion !== undefined || current.activationFailure) changes.activationFailure = null;
       const next = {
         ...asPlainObject(current),
         ...changes,

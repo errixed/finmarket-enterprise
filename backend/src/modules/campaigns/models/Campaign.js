@@ -92,6 +92,11 @@ const campaignSchema = new mongoose.Schema(
             default: null
         },
 
+        activationFailure: {
+            type: String,
+            default: null
+        },
+
         completedAt: {
             type: Date,
             default: null
@@ -104,7 +109,7 @@ const campaignSchema = new mongoose.Schema(
 );
 
 campaignSchema.index({ advisorId: 1, status: 1 });
-campaignSchema.index({ scheduledAt: 1 });
+campaignSchema.index({ status: 1, activationFailure: 1, scheduledAt: 1 });
 campaignSchema.index({ assignedSpecialistIds: 1, advisorId: 1 });
 
 export default mongoose.model(
