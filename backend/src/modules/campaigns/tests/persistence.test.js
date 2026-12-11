@@ -114,6 +114,28 @@ test(
           .count,
         1,
       );
+      // Force an outbox insertion failure while the actual campaign write uses
+      // a real MongoDB transaction. The mutation must be rolled back.
+      const originalCreate = OutboxEvent.create;
+      try {
+        OutboxEvent.create = async () => { throw new Error("Injected outbox failure"); };
+        await assert.rejects(service.updateCampaign({ advisorId, campaignId: campaign._id,
+          payload: { status: "COMPLETED" } }), /Injected outbox failure/);
+        assert.equal((await repo.findCampaign({ advisorId, campaignId: campaign._id })).status, "ACTIVE");
+      } finally {
+        OutboxEvent.create = originalCreate;
+      }
+      // Two scheduler instances reading the same due campaign can commit only once.
+      const scheduled = await service.createCampaign({ advisorId, title: "Scheduled fixture",
+        strategy: "NEWSLETTER", channel: "EMAIL", templateId: template._id,
+        status: "SCHEDULED", scheduledAt: new Date(Date.now() + 60000) });
+      await Campaign.updateOne({ _id: scheduled._id }, { $set: { scheduledAt: new Date(0) } });
+      const due = (await repo.listDueCampaigns(new Date())).find(c => String(c._id) === String(scheduled._id));
+      assert.ok(due);
+      const input = { advisorId, campaignId: scheduled._id, payload: { status: "ACTIVE" }, dueVersion: due.__v };
+      const results = await Promise.allSettled([service.updateCampaign(input), service.updateCampaign(input)]);
+      assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+      assert.equal(await OutboxEvent.countDocuments({ eventId: `CAMPAIGN_ACTIVATED:${scheduled._id}` }), 1);
       await mongoose.disconnect();
       await connect();
       assert.equal(
