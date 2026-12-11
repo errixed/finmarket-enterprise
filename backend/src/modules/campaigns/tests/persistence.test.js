@@ -7,6 +7,7 @@ import AdvisorProfile from "../../identity/models/AdvisorProfile.js";
 import User from "../../identity/models/User.js";
 import Lead from "../../leads/models/Lead.js";
 import Campaign from "../models/Campaign.js";
+import OutboxEvent from "../../automation/models/OutboxEvent.js";
 import Template from "../models/Template.js";
 
 test(
@@ -21,6 +22,7 @@ test(
       await connect();
       await Promise.all([
         Campaign.init(),
+        OutboxEvent.init(),
         Template.init(),
         Lead.init(),
         User.init(),
@@ -100,6 +102,12 @@ test(
         campaignId: campaign._id,
         payload: { status: "ACTIVE" },
       });
+      const events = await OutboxEvent.find({ "payload.entityId": String(campaign._id) }).lean();
+      assert.deepEqual(events.map(event => event.eventType).sort(), ["CAMPAIGN_ACTIVATED", "CAMPAIGN_CREATED"]);
+      assert.ok(events.every(event => event.payload.ownerId === String(user._id)));
+      await service.updateCampaign({ advisorId, campaignId: campaign._id, payload: { status: "ACTIVE" } });
+      assert.equal(await OutboxEvent.countDocuments({ "payload.entityId": String(campaign._id) }), 2);
+
       assert.equal(activated.status, "ACTIVE");
       assert.equal(
         (await service.getAudience({ advisorId, campaignId: campaign._id }))

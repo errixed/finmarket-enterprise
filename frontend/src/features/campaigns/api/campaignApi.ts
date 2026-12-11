@@ -1,3 +1,4 @@
+import { encodeResourceId } from "@/utils/identifiers";
 import { apiClient } from "@/api/apiClient";
 export const strategies = ["NEWSLETTER", "RETIREMENT_PLANNING", "INVESTMENT_EDUCATION", "WEBINAR", "CONSULTATION_OFFER", "OTHER"] as const;
 export const channels = ["EMAIL", "FACEBOOK"] as const;
@@ -9,7 +10,7 @@ export type Template = { _id: string; name: string; channel: string; subject: st
 export type Audience = { campaignId: string; count: number; recipients?: { _id: string; name: string; email: string; interest: string; status: string }[] };
 export type Specialist = { userId: string; name: string | null };
 export type CampaignInput = Pick<Campaign, "title" | "description" | "strategy" | "channel" | "audience" | "templateId" | "scheduledAt" | "status">;
-export const path = (id: string) => `/campaigns/${encodeURIComponent(id)}`;
+export const path = (id: string) => `/campaigns/${encodeResourceId(id)}`;
 export const campaignApi = {
  list: (signal?: AbortSignal) => apiClient.get<Campaign[]>("/campaigns", { signal }),
  get: (id: string, signal?: AbortSignal) => apiClient.get<Campaign>(path(id), { signal }),
@@ -18,9 +19,9 @@ export const campaignApi = {
  audience: (id: string, signal?: AbortSignal) => apiClient.get<Audience>(`${path(id)}/audience`, { signal }),
  specialists: (id: string, signal?: AbortSignal) => apiClient.get<Specialist[]>(`${path(id)}/specialists`, { signal }),
  assign: (id: string, specialistUserId: string) => apiClient.post(`${path(id)}/specialists`, { specialistUserId }),
- remove: (id: string, userId: string) => apiClient.delete(`${path(id)}/specialists/${encodeURIComponent(userId)}`),
+ remove: (id: string, userId: string) => apiClient.delete(`${path(id)}/specialists/${encodeResourceId(userId)}`),
  templates: (signal?: AbortSignal) => apiClient.get<Template[]>("/campaigns/templates", { signal }),
- template: (id: string, signal?: AbortSignal) => apiClient.get<Template>(`/campaigns/templates/${encodeURIComponent(id)}`, { signal }),
+ template: (id: string, signal?: AbortSignal) => apiClient.get<Template>(`/campaigns/templates/${encodeResourceId(id)}`, { signal }),
  createTemplate: (data: Omit<Template,"_id">) => apiClient.post<Template>("/campaigns/templates", data),
 };
 export const transitions: Record<CampaignStatus, CampaignStatus[]> = { DRAFT: ["SCHEDULED","ACTIVE","CANCELLED"], SCHEDULED: ["DRAFT","ACTIVE","CANCELLED"], ACTIVE: ["COMPLETED","CANCELLED"], COMPLETED: [], CANCELLED: [] };
