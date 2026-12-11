@@ -192,7 +192,7 @@ export async function findAudience({
     interests = [],
     leadStatuses = []
 }) {
-    const filters = {};
+    const filters = { status: { $in: ["NEW", "CONTACTED", "CONSULTATION_REQUESTED", "CONVERTED"] } };
 
     if (interests.length > 0) {
         filters.interest = {
