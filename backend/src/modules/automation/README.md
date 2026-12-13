@@ -72,7 +72,7 @@ All routes are under `/api/v1` and require `Authorization: Bearer <jwt>`.
 | Method | Path | Notes |
 | --- | --- | --- |
 | POST | `/automations` | create rule (validated, owner from JWT) |
-| GET | `/automations` | list; filters `ownerId`, `enabled`, `trigger`, `action`, `campaignId`, `page`, `limit` |
+| GET | `/automations` | list; filters `ownerId`, `enabled`, `trigger`, `action`, `campaignId`, `search` (name contains, case-insensitive), `page`, `limit` |
 | GET | `/automations/:id` | single rule (ownership/scope checked) |
 | PATCH | `/automations/:id` | **new**; allowed fields only |
 | POST | `/automations/simulate-event` | advisors only; never reaches Delivery |
