@@ -1,0 +1,351 @@
+
+> finmarket-enterprise-backend@2.0.0 test:identity
+> node --test tests/identity/*.test.js
+
+Test database connected: finmarket_test_identity_legacy_1db6f0d323f8
+Identity indexes initialized.
+[2026-12-13T22:50:12.511Z] POST /api/v1/auth/register 201 - 73.22ms
+[2026-12-13T22:50:12.559Z] POST /api/v1/auth/login 200 - 37.90ms
+[2026-12-13T22:50:12.563Z] GET /api/v1/health 200 - 1.14ms
+✔ Health endpoint returns 200 (524.270042ms)
+✔ Advisor is stored with persistent ObjectId (0.335333ms)
+[2026-12-13T22:50:12.570Z] POST /api/v1/auth/register 409 - 1.98ms
+✔ Reject duplicate email registration (4.579458ms)
+[2026-12-13T22:50:12.576Z] POST /api/v1/auth/register 400 - 1.07ms
+✔ Reject invalid email (5.3185ms)
+[2026-12-13T22:50:12.608Z] POST /api/v1/auth/login 200 - 30.82ms
+✔ Login with correct credentials returns JWT (32.643417ms)
+[2026-12-13T22:50:12.638Z] POST /api/v1/auth/login 401 - 28.53ms
+✔ Reject incorrect password (30.357416ms)
+[2026-12-13T22:50:12.646Z] GET /api/v1/advisors 200 - 5.65ms
+✔ List public advisors (7.664542ms)
+[2026-12-13T22:50:12.651Z] GET /api/v1/advisors/6b1f21240a3d911e7d474651 200 - 3.36ms
+✔ Get advisor by ID (4.514333ms)
+[2026-12-13T22:50:12.655Z] PATCH /api/v1/advisors/6b1f21240a3d911e7d474651 401 - 1.22ms
+✔ Reject profile update without JWT (3.592375ms)
+[2026-12-13T22:50:12.665Z] PATCH /api/v1/advisors/6b1f21240a3d911e7d474651 200 - 8.74ms
+✔ Update own advisor profile (10.577167ms)
+[2026-12-13T22:50:12.669Z] GET /api/v1/advisors/6b1f21240a3d911e7d474651 200 - 2.08ms
+✔ Retrieve updated advisor profile (2.923209ms)
+[2026-12-13T22:50:12.673Z] PATCH /api/v1/advisors/6b1f21240a3d911e7d474651 400 - 2.68ms
+✔ Reject invalid consultation type (4.019334ms)
+[2026-12-13T22:50:12.677Z] PATCH /api/v1/advisors/6b1f21240a3d911e7d474651 400 - 3.36ms
+✔ Reject modification of advisor User ID (4.71825ms)
+[2026-12-13T22:50:12.680Z] PATCH /api/v1/advisors/6b1f21240a3d911e7d474651 400 - 1.83ms
+✔ Reject empty update request (2.843291ms)
+[2026-12-13T22:50:12.682Z] GET /api/v1/advisors/507f1f77bcf86cd799439011 404 - 1.06ms
+✔ Return 404 for nonexistent advisor (1.847875ms)
+Test database connected: finmarket_test_identity_phase_ii_faa079a3b29d
+Identity indexes initialized.
+[2026-12-13T22:50:12.460Z] POST /api/v1/auth/login 200 - 54.43ms
+[2026-12-13T22:50:12.539Z] POST /api/v1/auth/register 201 - 61.08ms
+✔ Advisor registration persists User and AdvisorProfile (512.853166ms)
+[2026-12-13T22:50:12.585Z] POST /api/v1/auth/register 201 - 39.29ms
+✔ Specialist registration does not create AdvisorProfile (42.516542ms)
+[2026-12-13T22:50:12.588Z] POST /api/v1/auth/register 409 - 1.32ms
+✔ Duplicate email is rejected (2.540834ms)
+[2026-12-13T22:50:12.592Z] POST /api/v1/auth/register 400 - 1.04ms
+✔ Public ADMIN registration is rejected (3.253666ms)
+[2026-12-13T22:50:12.594Z] POST /api/v1/auth/register 400 - 0.20ms
+✔ Privileged registration fields are rejected (1.800416ms)
+[2026-12-13T22:50:12.623Z] POST /api/v1/auth/login 200 - 28.18ms
+[2026-12-13T22:50:12.656Z] POST /api/v1/auth/login 200 - 29.49ms
+✔ Login returns signed JWT (62.55775ms)
+[2026-12-13T22:50:12.689Z] POST /api/v1/auth/login 401 - 31.18ms
+✔ Incorrect password is rejected (32.655625ms)
+[2026-12-13T22:50:12.691Z] GET /api/v1/auth/me 401 - 0.74ms
+✔ Missing JWT is rejected (2.090959ms)
+[2026-12-13T22:50:12.693Z] GET /api/v1/auth/me 401 - 0.39ms
+✔ Invalid JWT is rejected (1.327917ms)
+[2026-12-13T22:50:12.694Z] GET /api/v1/auth/me 401 - 0.35ms
+✔ Expired JWT is rejected (1.349375ms)
+[2026-12-13T22:50:12.698Z] GET /api/v1/auth/me 200 - 3.53ms
+✔ Authenticated Advisor context uses AdvisorProfile ID (4.138083ms)
+[2026-12-13T22:50:12.707Z] PATCH /api/v1/advisors/6b1f212489e71f89354e3e06 200 - 7.07ms
+✔ Advisor can update own profile (8.566583ms)
+[2026-12-13T22:50:12.709Z] PATCH /api/v1/advisors/6b1f212489e71f89354e3e06 403 - 1.14ms
+✔ Specialist cannot update Advisor profile (2.051584ms)
+[2026-12-13T22:50:12.724Z] POST /api/v1/advisor-invitations 201 - 14.05ms
+✔ Advisor can invite Marketing Specialist (15.09375ms)
+[2026-12-13T22:50:12.730Z] POST /api/v1/advisor-invitations 409 - 4.58ms
+✔ Duplicate invitation is rejected (5.5445ms)
+[2026-12-13T22:50:12.737Z] GET /api/v1/advisor-invitations 200 - 6.87ms
+✔ Specialist can list their pending invitations (7.669875ms)
+[2026-12-13T22:50:12.741Z] POST /api/v1/advisor-invitations/6b1f212489e71f89354e3e08/accept 403 - 2.57ms
+✔ Only invited specialist can accept (3.602333ms)
+[2026-12-13T22:50:12.748Z] POST /api/v1/advisor-invitations/6b1f212489e71f89354e3e08/accept 200 - 5.53ms
+✔ Invited specialist accepts invitation (6.714792ms)
+[2026-12-13T22:50:12.754Z] GET /api/v1/advisor-assignments 200 - 5.65ms
+✔ Accepted assignment appears in Advisor list (6.407417ms)
+[2026-12-13T22:50:12.759Z] DELETE /api/v1/advisor-assignments/6b1f212489e71f89354e3e08 200 - 3.97ms
+✔ Advisor revokes accepted assignment (4.634166ms)
+[2026-12-13T22:50:12.761Z] GET /api/v1/advisor-assignments 200 - 1.43ms
+✔ Revoked assignment disappears from accepted list (2.737083ms)
+[2026-12-13T22:50:12.764Z] GET /api/v1/auth/me 200 - 1.41ms
+[2026-12-13T22:50:12.765Z] PATCH /api/v1/admin/users/6b1f212489e71f89354e3e04/status 409 - 1.10ms
+✔ Administrator cannot deactivate own account (3.929792ms)
+[2026-12-13T22:50:12.800Z] POST /api/v1/auth/register 201 - 33.25ms
+[2026-12-13T22:50:12.803Z] PATCH /api/v1/advisors/6b1f212489e71f89354e3e0a 403 - 1.68ms
+✔ Advisor cannot modify another Advisor's profile (37.964208ms)
+[2026-12-13T22:50:12.835Z] POST /api/v1/auth/register 201 - 29.87ms
+[2026-12-13T22:50:12.865Z] POST /api/v1/auth/register 201 - 28.35ms
+[2026-12-13T22:50:12.893Z] POST /api/v1/auth/login 200 - 27.15ms
+[2026-12-13T22:50:12.899Z] POST /api/v1/advisor-invitations 201 - 5.34ms
+[2026-12-13T22:50:12.901Z] POST /api/v1/advisor-invitations/6b1f212489e71f89354e3e0d/accept 403 - 1.37ms
+✔ Unrelated specialist cannot accept another invitation (97.185292ms)
+[2026-12-13T22:50:12.931Z] POST /api/v1/auth/register 201 - 29.61ms
+[2026-12-13T22:50:12.959Z] POST /api/v1/auth/login 200 - 26.89ms
+[2026-12-13T22:50:12.966Z] POST /api/v1/advisor-invitations 201 - 6.13ms
+[2026-12-13T22:50:12.971Z] POST /api/v1/advisor-invitations/6b1f212489e71f89354e3e0f/decline 200 - 5.01ms
+✔ Specialist can decline an invitation (70.683583ms)
+[2026-12-13T22:50:12.974Z] GET /api/v1/admin/users 403 - 2.19ms
+[2026-12-13T22:50:13.003Z] POST /api/v1/auth/register 201 - 28.12ms
+[2026-12-13T22:50:13.031Z] POST /api/v1/auth/login 200 - 26.97ms
+[2026-12-13T22:50:13.033Z] GET /api/v1/admin/users 403 - 1.18ms
+✔ Role restrictions protect administrative endpoints (61.920459ms)
+[2026-12-13T22:50:13.040Z] GET /api/v1/admin/assignments 200 - 5.74ms
+✔ Administrator can review relationships (6.429166ms)
+[2026-12-13T22:50:13.046Z] PATCH /api/v1/admin/users/6b1f212489e71f89354e3e07/status 200 - 5.24ms
+[2026-12-13T22:50:13.048Z] GET /api/v1/auth/me 401 - 1.59ms
+✔ Inactive user cannot access protected routes (8.176583ms)
+✔ M1: role permission checks are explicit (0.085167ms)
+✔ M1: permission middleware requires authentication (0.049458ms)
+✔ M1: permission middleware denies unauthorized roles (0.05075ms)
+✔ M1: permission middleware allows permitted roles (0.033083ms)
+✔ M1: permission middleware rejects empty permission requirements (0.491625ms)
+✔ M1: role middleware still supports existing callers (0.180625ms)
+[2026-12-13T22:50:13.088Z] POST /api/v1/auth/register 201 - 37.28ms
+[2026-12-13T22:50:13.091Z] GET /api/v1/advisors 200 - 2.62ms
+[2026-12-13T22:50:13.093Z] GET /api/v1/advisors/6b1f212589e71f89354e3e14 200 - 1.67ms
+[2026-12-13T22:50:13.097Z] PATCH /api/v1/admin/users/6b1f212589e71f89354e3e13/status 200 - 3.42ms
+[2026-12-13T22:50:13.100Z] GET /api/v1/advisors 200 - 2.05ms
+[2026-12-13T22:50:13.103Z] GET /api/v1/advisors/6b1f212589e71f89354e3e14 404 - 1.77ms
+✔ M1: inactive Advisors are hidden from public directory and lookup (54.78175ms)
+[2026-12-13T22:50:13.106Z] GET /api/v1/admin/users/6b1f212489e71f89354e3e05 200 - 1.71ms
+✔ M1: Administrator can retrieve an individual user (2.687125ms)
+[2026-12-13T22:50:13.108Z] GET /api/v1/admin/roles 200 - 0.99ms
+✔ M1: Administrator can inspect role permissions (1.649083ms)
+[2026-12-13T22:50:13.111Z] GET /api/v1/admin/users/6b1f212489e71f89354e3e05/permissions 200 - 1.88ms
+✔ M1: Administrator can inspect user permissions (2.456876ms)
+[2026-12-13T22:50:13.112Z] GET /api/v1/admin/roles 403 - 1.15ms
+✔ M1: Advisor cannot inspect administrative permissions (1.603209ms)
+[2026-12-13T22:50:13.114Z] GET /api/v1/admin/users/invalid-id 400 - 1.10ms
+✔ M1: Invalid administrative user ID is rejected (1.600833ms)
+[2026-12-13T22:50:13.116Z] GET /api/v1/admin/users/6b1f212589e71f89354e3e15 404 - 1.39ms
+✔ M1: Nonexistent administrative user returns 404 (1.955959ms)
+[2026-12-13T22:50:13.119Z] PATCH /api/v1/admin/users/6b1f212489e71f89354e3e05/status 400 - 1.79ms
+✔ M1: Administrator cannot modify privileged fields through status endpoint (3.237625ms)
+[2026-12-13T22:50:13.122Z] GET /api/v1/auth/me 200 - 1.61ms
+[2026-12-13T22:50:13.123Z] PATCH /api/v1/admin/users/6B1F212489E71F89354E3E04/status 409 - 0.90ms
+✔ M1: Administrator cannot deactivate their account using uppercase ID (3.647167ms)
+[2026-12-13T22:50:13.156Z] POST /api/v1/auth/register 201 - 31.96ms
+[2026-12-13T22:50:13.183Z] POST /api/v1/auth/login 200 - 26.97ms
+[2026-12-13T22:50:13.189Z] POST /api/v1/advisor-invitations 201 - 5.15ms
+[2026-12-13T22:50:13.194Z] POST /api/v1/advisor-invitations/6b1f212589e71f89354e3e17/accept 200 - 3.61ms
+[2026-12-13T22:50:13.198Z] DELETE /api/v1/admin/assignments/6b1f212589e71f89354e3e17 200 - 2.59ms
+[2026-12-13T22:50:13.203Z] DELETE /api/v1/admin/assignments/6b1f212589e71f89354e3e17 404 - 2.12ms
+✔ M1: Administrator can revoke an accepted assignment (80.302667ms)
+[2026-12-13T22:50:13.205Z] DELETE /api/v1/admin/assignments/invalid-id 400 - 0.88ms
+✔ M1: Invalid administrative assignment ID is rejected (1.568167ms)
+[2026-12-13T22:50:13.207Z] DELETE /api/v1/admin/assignments/6b1f212589e71f89354e3e18 403 - 1.21ms
+✔ M1: Advisor cannot use administrative revocation endpoint (1.836667ms)
+[2026-12-13T22:50:13.236Z] POST /api/v1/auth/register 201 - 28.81ms
+[2026-12-13T22:50:13.263Z] POST /api/v1/auth/login 200 - 26.14ms
+[2026-12-13T22:50:13.268Z] PATCH /api/v1/auth/me 200 - 3.88ms
+[2026-12-13T22:50:13.269Z] PATCH /api/v1/auth/me 400 - 0.92ms
+[2026-12-13T22:50:13.271Z] PATCH /api/v1/auth/me 400 - 0.60ms
+[2026-12-13T22:50:13.272Z] PATCH /api/v1/auth/me 400 - 0.84ms
+[2026-12-13T22:50:13.298Z] PATCH /api/v1/auth/me 401 - 26.13ms
+[2026-12-13T22:50:13.327Z] PATCH /api/v1/auth/me 409 - 27.31ms
+[2026-12-13T22:50:13.356Z] PATCH /api/v1/auth/me 200 - 29.06ms
+[2026-12-13T22:50:13.411Z] PATCH /api/v1/auth/me/password 200 - 53.43ms
+[2026-12-13T22:50:13.412Z] GET /api/v1/auth/me 401 - 1.14ms
+[2026-12-13T22:50:13.438Z] POST /api/v1/auth/login 401 - 25.61ms
+[2026-12-13T22:50:13.465Z] POST /api/v1/auth/login 200 - 26.27ms
+[2026-12-13T22:50:13.468Z] GET /api/v1/auth/me 200 - 0.90ms
+✔ M1: Specialist can maintain their account securely (260.663792ms)
+[2026-12-13T22:50:13.496Z] POST /api/v1/auth/register 201 - 27.93ms
+[2026-12-13T22:50:13.523Z] POST /api/v1/auth/login 200 - 26.19ms
+[2026-12-13T22:50:13.526Z] PATCH /api/v1/admin/users/6b1f212589e71f89354e3e1a/status 200 - 2.07ms
+[2026-12-13T22:50:13.527Z] GET /api/v1/auth/me 401 - 0.60ms
+[2026-12-13T22:50:13.528Z] GET /api/v1/admin/users/6b1f212589e71f89354e3e1a/permissions 200 - 0.76ms
+[2026-12-13T22:50:13.530Z] PATCH /api/v1/admin/users/6b1f212589e71f89354e3e1a/status 200 - 1.66ms
+[2026-12-13T22:50:13.531Z] GET /api/v1/auth/me 401 - 0.57ms
+[2026-12-13T22:50:13.557Z] POST /api/v1/auth/login 200 - 25.51ms
+✔ M1: Deactivation permanently invalidates previously issued JWTs (89.699583ms)
+[2026-12-13T22:50:13.558Z] PATCH /api/v1/auth/me 401 - 0.11ms
+✔ M1: Account modification requires authentication (0.841625ms)
+[2026-12-13T22:50:13.559Z] PATCH /api/v1/auth/me/password 401 - 0.10ms
+✔ M1: Password changes require authentication (0.6985ms)
+[2026-12-13T22:50:13.588Z] POST /api/v1/auth/register 201 - 28.82ms
+[2026-12-13T22:50:13.616Z] POST /api/v1/auth/register 201 - 27.23ms
+[2026-12-13T22:50:13.623Z] PATCH /api/v1/admin/users/6b1f212589e71f89354e3e1b/status 200 - 1.93ms
+✔ M1: Inactive advisors cannot authorize specialist relationships (65.866084ms)
+Test database connected: finmarket_test_identity_phase_iii_07e133f1f088
+Identity indexes initialized.
+[2026-12-13T22:50:12.428Z] POST /api/v1/auth/login 200 - 39.30ms
+[2026-12-13T22:50:12.504Z] POST /api/v1/auth/register 201 - 61.37ms
+[2026-12-13T22:50:12.544Z] POST /api/v1/auth/login 200 - 37.96ms
+[2026-12-13T22:50:12.585Z] POST /api/v1/auth/register 201 - 39.81ms
+[2026-12-13T22:50:12.614Z] POST /api/v1/auth/login 200 - 28.64ms
+[2026-12-13T22:50:12.646Z] POST /api/v1/auth/register 201 - 30.13ms
+[2026-12-13T22:50:12.676Z] POST /api/v1/auth/login 200 - 29.26ms
+[2026-12-13T22:50:12.710Z] POST /api/v1/auth/register 201 - 32.34ms
+[2026-12-13T22:50:12.740Z] POST /api/v1/auth/login 200 - 28.87ms
+[2026-12-13T22:50:12.743Z] GET /api/v1/auth/me 401 - 1.26ms
+✔ JWT without expiration is rejected (715.327917ms)
+[2026-12-13T22:50:12.746Z] GET /api/v1/auth/me 401 - 0.56ms
+✔ JWT without token version is rejected (1.654375ms)
+[2026-12-13T22:50:12.747Z] GET /api/v1/auth/me 401 - 0.46ms
+✔ JWT with a negative token version is rejected (1.493708ms)
+[2026-12-13T22:50:12.748Z] GET /api/v1/auth/me 401 - 0.25ms
+✔ JWT with a non-integer token version is rejected (1.163208ms)
+[2026-12-13T22:50:12.750Z] GET /api/v1/auth/me 401 - 0.64ms
+✔ JWT without a role is rejected (1.555125ms)
+[2026-12-13T22:50:12.752Z] GET /api/v1/auth/me 401 - 1.66ms
+✔ JWT with a role different from the stored role is rejected (2.365958ms)
+[2026-12-13T22:50:12.754Z] GET /api/v1/auth/me 401 - 0.24ms
+✔ JWT signed with an incorrect secret is rejected (0.985042ms)
+[2026-12-13T22:50:12.754Z] GET /api/v1/auth/me 401 - 0.17ms
+✔ JWT with an incorrect issuer is rejected (0.716334ms)
+[2026-12-13T22:50:12.755Z] GET /api/v1/auth/me 401 - 0.20ms
+✔ JWT with an incorrect audience is rejected (0.760958ms)
+[2026-12-13T22:50:12.756Z] GET /api/v1/auth/me 401 - 0.21ms
+✔ JWT using an unapproved algorithm is rejected (0.98475ms)
+[2026-12-13T22:50:12.757Z] GET /api/v1/auth/me 401 - 0.21ms
+✔ Expired JWT is rejected (0.836166ms)
+[2026-12-13T22:50:12.761Z] GET /api/v1/advisors/me 200 - 3.28ms
+✔ Advisor can retrieve their own private profile (3.865583ms)
+[2026-12-13T22:50:12.762Z] GET /api/v1/advisors/me 401 - 0.30ms
+✔ Private advisor profile endpoint requires authentication (1.083792ms)
+[2026-12-13T22:50:12.764Z] GET /api/v1/advisors/me 403 - 1.12ms
+✔ Specialist cannot retrieve a private advisor profile (2.214833ms)
+[2026-12-13T22:50:12.766Z] GET /api/v1/advisors/me 403 - 1.08ms
+✔ Administrator cannot use advisor-only profile endpoint (2.037041ms)
+[2026-12-13T22:50:12.768Z] GET /api/v1/advisors 200 - 1.36ms
+[2026-12-13T22:50:12.770Z] GET /api/v1/advisors/6b1f21240cace834a88f48ae 404 - 0.92ms
+✔ Private advisor profile is hidden from the public directory (3.670666ms)
+[2026-12-13T22:50:12.774Z] PATCH /api/v1/advisors/6b1f21240cace834a88f48b0 403 - 1.63ms
+✔ Advisor cannot modify another advisor's private profile (4.887958ms)
+[2026-12-13T22:50:12.780Z] PATCH /api/v1/advisors/6b1f21240cace834a88f48ae 200 - 4.51ms
+[2026-12-13T22:50:12.784Z] GET /api/v1/advisors/6b1f21240cace834a88f48ae 200 - 3.75ms
+[2026-12-13T22:50:12.788Z] PATCH /api/v1/advisors/6b1f21240cace834a88f48ae 200 - 2.90ms
+[2026-12-13T22:50:12.789Z] GET /api/v1/advisors/6b1f21240cace834a88f48ae 404 - 0.46ms
+[2026-12-13T22:50:12.791Z] GET /api/v1/advisors/me 200 - 1.76ms
+✔ Changing public visibility updates directory availability (16.328333ms)
+[2026-12-13T22:50:12.825Z] POST /api/v1/auth/register 201 - 32.50ms
+[2026-12-13T22:50:12.827Z] POST /api/v1/auth/register 409 - 32.88ms
+✔ Concurrent registration cannot create duplicate users or profiles (37.45625ms)
+[2026-12-13T22:50:12.858Z] POST /api/v1/auth/register 201 - 28.93ms
+[2026-12-13T22:50:12.886Z] POST /api/v1/auth/login 200 - 26.59ms
+[2026-12-13T22:50:12.916Z] POST /api/v1/auth/register 201 - 29.88ms
+[2026-12-13T22:50:12.944Z] POST /api/v1/auth/login 200 - 27.06ms
+[2026-12-13T22:50:12.977Z] PATCH /api/v1/auth/me 200 - 31.50ms
+[2026-12-13T22:50:12.977Z] PATCH /api/v1/auth/me 409 - 31.54ms
+✔ Concurrent email changes cannot create duplicate accounts (149.725667ms)
+[2026-12-13T22:50:13.008Z] POST /api/v1/auth/register 201 - 29.06ms
+[2026-12-13T22:50:13.037Z] POST /api/v1/auth/login 200 - 27.62ms
+[2026-12-13T22:50:13.101Z] PATCH /api/v1/auth/me/password 200 - 63.37ms
+[2026-12-13T22:50:13.101Z] PATCH /api/v1/auth/me/password 409 - 63.05ms
+[2026-12-13T22:50:13.103Z] GET /api/v1/auth/me 401 - 1.02ms
+[2026-12-13T22:50:13.131Z] POST /api/v1/auth/login 200 - 27.64ms
+✔ Concurrent password changes cannot both succeed (153.976292ms)
+[2026-12-13T22:50:13.136Z] POST /api/v1/advisor-invitations 400 - 2.27ms
+✔ Invitation requires exactly one recipient identifier (3.259ms)
+[2026-12-13T22:50:13.139Z] POST /api/v1/advisor-invitations 400 - 1.82ms
+✔ Invitation without a recipient is rejected (2.73525ms)
+[2026-12-13T22:50:13.169Z] POST /api/v1/auth/register 201 - 28.78ms
+[2026-12-13T22:50:13.197Z] POST /api/v1/auth/login 200 - 27.38ms
+[2026-12-13T22:50:13.206Z] POST /api/v1/advisor-invitations 201 - 7.89ms
+[2026-12-13T22:50:13.207Z] POST /api/v1/advisor-invitations 409 - 8.82ms
+✔ Concurrent invitations cannot create duplicate active relationships (69.044792ms)
+[2026-12-13T22:50:13.237Z] POST /api/v1/auth/register 201 - 28.08ms
+[2026-12-13T22:50:13.263Z] POST /api/v1/auth/login 200 - 26.04ms
+[2026-12-13T22:50:13.268Z] PATCH /api/v1/admin/users/6b1f21250cace834a88f48bd/status 200 - 3.86ms
+[2026-12-13T22:50:13.271Z] POST /api/v1/advisor-invitations 400 - 2.36ms
+✔ Inactive specialists cannot receive invitations (63.319458ms)
+[2026-12-13T22:50:13.302Z] POST /api/v1/auth/register 201 - 30.01ms
+[2026-12-13T22:50:13.329Z] POST /api/v1/auth/login 200 - 25.98ms
+[2026-12-13T22:50:13.333Z] POST /api/v1/advisor-invitations 201 - 3.63ms
+[2026-12-13T22:50:13.336Z] PATCH /api/v1/admin/users/6b1f21250cace834a88f48be/status 200 - 2.30ms
+[2026-12-13T22:50:13.338Z] POST /api/v1/advisor-invitations/6b1f21250cace834a88f48c0/accept 409 - 1.31ms
+✔ Invitation from an inactive advisor cannot be accepted (66.893292ms)
+[2026-12-13T22:50:13.339Z] GET /api/v1/advisor-assignments/history 401 - 0.12ms
+✔ Relationship history requires authentication (0.459708ms)
+[2026-12-13T22:50:13.340Z] GET /api/v1/advisor-assignments/history 403 - 0.68ms
+✔ Administrator cannot use participant relationship history (1.128292ms)
+[2026-12-13T22:50:13.370Z] POST /api/v1/auth/register 201 - 29.50ms
+[2026-12-13T22:50:13.396Z] POST /api/v1/auth/login 200 - 25.67ms
+[2026-12-13T22:50:13.424Z] POST /api/v1/auth/register 201 - 27.59ms
+[2026-12-13T22:50:13.450Z] POST /api/v1/auth/login 200 - 25.64ms
+[2026-12-13T22:50:13.455Z] POST /api/v1/advisor-invitations 201 - 4.32ms
+[2026-12-13T22:50:13.484Z] POST /api/v1/auth/register 201 - 27.84ms
+[2026-12-13T22:50:13.510Z] POST /api/v1/auth/login 200 - 25.40ms
+[2026-12-13T22:50:13.514Z] POST /api/v1/advisor-invitations 201 - 4.12ms
+[2026-12-13T22:50:13.518Z] POST /api/v1/advisor-invitations/6b1f21250cace834a88f48c6/accept 200 - 3.36ms
+[2026-12-13T22:50:13.546Z] POST /api/v1/auth/register 201 - 27.75ms
+[2026-12-13T22:50:13.573Z] POST /api/v1/auth/login 200 - 25.74ms
+[2026-12-13T22:50:13.577Z] POST /api/v1/advisor-invitations 201 - 3.82ms
+[2026-12-13T22:50:13.580Z] POST /api/v1/advisor-invitations/6b1f21250cace834a88f48c8/decline 200 - 2.52ms
+[2026-12-13T22:50:13.609Z] POST /api/v1/auth/register 201 - 27.90ms
+[2026-12-13T22:50:13.635Z] POST /api/v1/auth/login 200 - 25.81ms
+[2026-12-13T22:50:13.640Z] POST /api/v1/advisor-invitations 201 - 3.93ms
+[2026-12-13T22:50:13.644Z] POST /api/v1/advisor-invitations/6b1f21250cace834a88f48ca/accept 200 - 4.03ms
+[2026-12-13T22:50:13.648Z] DELETE /api/v1/advisor-assignments/6b1f21250cace834a88f48ca 200 - 3.44ms
+[2026-12-13T22:50:13.651Z] GET /api/v1/advisor-assignments/history 200 - 2.59ms
+[2026-12-13T22:50:13.654Z] GET /api/v1/advisor-invitations 200 - 2.13ms
+[2026-12-13T22:50:13.656Z] GET /api/v1/advisor-assignments 200 - 1.60ms
+✔ Relationship history contains all four relationship states (316.038917ms)
+[2026-12-13T22:50:13.661Z] POST /api/v1/advisor-invitations 201 - 4.37ms
+[2026-12-13T22:50:13.662Z] GET /api/v1/advisor-assignments/history 200 - 1.10ms
+✔ Advisor relationship history is isolated by ownership (6.449667ms)
+[2026-12-13T22:50:13.691Z] POST /api/v1/auth/register 201 - 28.52ms
+[2026-12-13T22:50:13.717Z] POST /api/v1/auth/login 200 - 25.17ms
+[2026-12-13T22:50:13.721Z] POST /api/v1/advisor-invitations 201 - 3.38ms
+[2026-12-13T22:50:13.724Z] GET /api/v1/advisor-assignments/history 200 - 2.15ms
+✔ Specialist relationship history is isolated by ownership (61.679792ms)
+[2026-12-13T22:50:13.752Z] POST /api/v1/auth/register 201 - 27.74ms
+[2026-12-13T22:50:13.780Z] POST /api/v1/auth/login 200 - 27.58ms
+[2026-12-13T22:50:13.784Z] POST /api/v1/advisor-invitations 201 - 3.18ms
+[2026-12-13T22:50:13.787Z] POST /api/v1/advisor-invitations/6b1f21250cace834a88f48d1/decline 200 - 2.44ms
+[2026-12-13T22:50:13.788Z] POST /api/v1/advisor-invitations/6b1f21250cace834a88f48d1/accept 409 - 2.92ms
+✔ Only one concurrent invitation response can succeed (64.168709ms)
+[2026-12-13T22:50:13.815Z] POST /api/v1/auth/register 201 - 26.57ms
+[2026-12-13T22:50:13.840Z] POST /api/v1/auth/login 200 - 24.60ms
+[2026-12-13T22:50:13.844Z] POST /api/v1/advisor-invitations 201 - 3.09ms
+[2026-12-13T22:50:13.847Z] POST /api/v1/advisor-invitations/6b1f21250cace834a88f48d4/accept 200 - 2.64ms
+[2026-12-13T22:50:13.851Z] DELETE /api/v1/advisor-assignments/6b1f21250cace834a88f48d4 200 - 2.40ms
+[2026-12-13T22:50:13.854Z] GET /api/v1/advisor-assignments/history 200 - 1.66ms
+✔ Revoking a relationship removes collaboration authorization (66.011292ms)
+Test database connected: finmarket_test_infrastructure_d290f845fbde
+Identity indexes initialized.
+✔ M1 infrastructure: shared MongoDB connection is healthy (344.493459ms)
+[2026-12-13T22:50:12.420Z] GET /api/v1/health 200 - 4.88ms
+✔ M1 infrastructure: health endpoint reports database availability (25.555708ms)
+✔ M1 infrastructure: missing MongoDB URI is rejected (0.493833ms)
+✔ M1 infrastructure: server configuration rejects missing MongoDB URI (34.203209ms)
+✔ M1 infrastructure: invalid JWT secret is rejected (33.30475ms)
+✔ M1 infrastructure: invalid MongoDB URI prevents startup (170.668709ms)
+[2026-12-13T22:50:12.725Z] POST /api/v1/auth/register 201 - 42.04ms
+[2026-12-13T22:50:12.729Z] GET /api/v1/health 503 - 0.24ms
+[2026-12-13T22:50:12.779Z] POST /api/v1/auth/login 200 - 32.36ms
+[2026-12-13T22:50:12.781Z] GET /api/v1/health 200 - 0.55ms
+✔ M1 infrastructure: users survive database reconnection (112.892709ms)
+✔ M1 infrastructure: controlled administrator provisioning (370.116959ms)
+Test database connected: finmarket_test_transactions_d26d913c96a8
+✔ Shared transaction: MongoDB supports transactions (98.599083ms)
+✔ Shared transaction: writes are committed (13.8205ms)
+✔ Shared transaction: business record and event commit together (10.717625ms)
+✔ Shared transaction: failed operations roll back all writes (10.23075ms)
+✔ Shared transaction: failed event write rolls back business change (12.735125ms)
+✔ Shared transaction: uncommitted records are not externally visible (10.345209ms)
+✔ Shared transaction: callback result is returned (0.591416ms)
+✔ Shared transaction: invalid operation is rejected (0.088125ms)
+ℹ tests 115
+ℹ suites 0
+ℹ pass 115
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2266.62596

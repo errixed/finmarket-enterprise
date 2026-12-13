@@ -1,6 +1,6 @@
 # Transactional Outbox Integration Contract
 
-Status: Implemented; final integration validation and approval pending.
+Status: Approved by M1 and M5; business publisher integration validation pending.
 
 ## 1. Ownership
 
@@ -83,7 +83,7 @@ the Automation module.
 
 ## 4. Event Structure
 
-Proposed common envelope:
+The shared business event envelope is:
 
 ```javascript
 {
@@ -98,43 +98,79 @@ Proposed common envelope:
 }
 ```
 
-Required fields:
+| Field | Requirement |
+|---|---|
+| eventId | Required; stable identifier for the logical business operation |
+| eventType | Required; supported business event type |
+| ownerId | Required; owning Advisor User identifier |
+| entityType | Required; LEAD, CAMPAIGN or DELIVERY_JOB |
+| entityId | Required; identifier of the affected business record |
+| campaignId | Required where applicable |
+| occurredAt | Publishers must supply the original business event timestamp |
+| metadata | Optional; approved non-sensitive business information only |
 
-- eventId
-- eventType
-- ownerId
-- entityType
-- entityId
-- occurredAt
+The event identifier must remain stable across transaction
+retries and repeated requests for the same logical operation.
 
-campaignId is included where applicable.
+The ownerId must identify the owning User, not the
+AdvisorProfile or the Marketing Specialist initiating an action.
 
-metadata must contain only approved non-sensitive
-business information.
+The enqueue interface accepts campaignId at the top level
+or within metadata.campaignId.
 
-M5's validated event schema is authoritative.
+If both are supplied, they must match.
+
+The existing Automation validation schema is authoritative.
+
+AUTOMATION_EXECUTED and AUTOMATION_FAILED are internal
+audit events and must not be published as business triggers.
 
 ## 5. Event Publishers
 
-M2:
+### Member 2 — Lead Management
+
+Entity type: LEAD
 
 - LEAD_CREATED
 - LEAD_STATUS_CHANGED
 - CONSULTATION_REQUESTED
 
-M3:
+### Member 3 — Campaign Management
 
+Entity type: CAMPAIGN
+
+- CAMPAIGN_CREATED
 - CAMPAIGN_ACTIVATED
-- Other approved campaign events
+- CAMPAIGN_COMPLETED
 
-M4:
+### Member 4 — Delivery
 
+Entity type: DELIVERY_JOB
+
+- DELIVERY_QUEUED
 - DELIVERY_SENT
 - DELIVERY_FAILED
-- Other approved delivery events
 
-Only events confirmed by the shared event schema may
-be published.
+Each member owns the implementation and testing of their
+respective business event publishers.
+
+Business events must be enqueued using the same active
+MongoDB transaction session as the corresponding
+business operation.
+
+Events must not be duplicated for unrelated updates,
+failed business operations or repeated requests for the
+same logical operation.
+
+Delivery event identifiers must distinguish legitimate
+subsequent attempts without duplicating the same attempt.
+
+Member 1 owns the shared transaction infrastructure,
+worker lifecycle, environment configuration and
+integration validation.
+
+Member 5 owns the Outbox implementation, event validation,
+dispatch, retry handling, deduplication and failure tracking.
 
 ## 6. Atomicity
 
@@ -238,3 +274,33 @@ Downstream event and execution idempotency remains mandatory.
 Dispatch errors are stored using controlled messages and
 validated error codes. Raw provider error messages and
 credentials must not be persisted.
+
+## 12. Validation and Approval Record
+
+| Requirement | Status |
+|---|---|
+| Shared MongoDB transaction infrastructure | Implemented and tested |
+| Durable enqueue interface | Implemented and tested |
+| Active transaction session requirement | Tested |
+| Transaction commit and rollback | Tested |
+| Dispatch after commit | Tested |
+| Duplicate event handling | Tested |
+| Worker startup | Implemented |
+| Worker shutdown and draining | Implemented and automated tests passed |
+| Lease-based recovery | Tested |
+| Retry exhaustion safeguards | Tested |
+| Stale claim protection | Tested |
+| Error sanitization | Tested |
+| M1 foundation validation | Passed |
+| M1 contract approval | Approved |
+| M5 contract approval | Pending confirmation |
+| M2 business publisher validation | Pending |
+| M3 business publisher validation | Pending |
+| M4 business publisher validation | Pending |
+| Final cross-module acceptance | Pending |
+
+Approval of the shared contract does not constitute
+approval of unfinished individual feature implementations.
+
+Final publisher verification will be performed after the
+remaining feature contributions are integrated into dev.

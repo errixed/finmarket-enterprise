@@ -1,0 +1,54 @@
+✔ Automation shutdown waits for an active processing pass (1.697917ms)
+✔ Automation execution service receives a shutdown signal (0.118542ms)
+✔ Stopped Automation worker can be started again (0.365625ms)
+✔ Outbox shutdown drains the current event without claiming another (0.679ms)
+✔ Outbox passes never overlap during shutdown (0.167834ms)
+✔ A lost lease is not reported as a successful dispatch (0.067291ms)
+✔ Outbox passes enforce configured attempt limits (0.070708ms)
+✔ Outbox claim identifiers are unique (0.149417ms)
+✔ Provider credentials are not included in stored errors (0.193333ms)
+✔ Unsafe error codes are not retained (0.12275ms)
+✔ Permanent dispatch failures retain safe error codes (0.101667ms)
+▶ Transactional outbox (MongoDB)
+  ✔ a committed transaction stores the business record and its event (12.840875ms)
+  ✔ a rolled-back transaction leaves neither the record nor the event (5.587375ms)
+  ✔ an event is not dispatchable before its transaction commits (7.890375ms)
+  ✔ enqueueing the same eventId twice keeps one record (5.914584ms)
+  ✔ the worker dispatches to automation and the rule executes once (31.956292ms)
+  ✔ after a crash and restart the lease expires and no action is duplicated (50.830416ms)
+  ✔ an event whose entity is gone fails permanently and is kept (13.121916ms)
+  ✔ transient failures retry until the attempt limit (19.139209ms)
+  ✔ expired claims at the attempt limit are not dispatched again (8.660833ms)
+  ✔ an active claim is not failed before its lease expires (8.3405ms)
+  ✔ a stale claim cannot overwrite a newer worker claim (9.970709ms)
+✔ Transactional outbox (MongoDB) (297.392126ms)
+▶ Outbox configuration
+  ✔ backoff grows exponentially and is capped (0.743958ms)
+  ✔ invalid environment values fall back to defaults (0.127791ms)
+  ✔ client errors are permanent; server and network errors are transient (0.089292ms)
+  ✔ stored errors never contain connection strings or tokens (0.119416ms)
+✔ Outbox configuration (1.754792ms)
+▶ enqueueEvent
+  ✔ requires the caller's active transaction session (0.436292ms)
+  ✔ stores a validated payload as PENDING (0.6165ms)
+  ✔ rejects invalid events before anything is written (0.352208ms)
+  ✔ a top-level campaignId is carried in metadata (0.171334ms)
+  ✔ the same eventId is never stored twice (0.174958ms)
+✔ enqueueEvent (1.964958ms)
+▶ Outbox worker
+  ✔ a successful dispatch is marked DISPATCHED with the original payload (0.719792ms)
+  ✔ a transient failure is retried with backoff, keeping the same eventId (0.199291ms)
+  ✔ exhausted retries end in FAILED and are kept for inspection (0.226166ms)
+  ✔ a permanent error fails immediately without retrying (0.203625ms)
+  ✔ an expired lease is recovered by another worker (0.17825ms)
+  ✔ overlapping passes do not run at the same time (5.577208ms)
+  ✔ start and stop control the polling loop (0.219083ms)
+✔ Outbox worker (8.645458ms)
+ℹ tests 38
+ℹ suites 4
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 747.332625
