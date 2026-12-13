@@ -930,6 +930,42 @@ Confirm `docker compose ps -a` shows four healthy services. Check replica set re
 
 The team reported a successful complete Postman run using the corrected V3 collection after configuring the Administrator. The latest supplied source contains the complete collection and automated suites. No fresh Node test execution or independent final all-pass export is included in this README revision; record actual final run totals from the execution environment rather than treating historical Phase I results as Phase II evidence.
 
+### Phase III Member 1 Postman Validation
+
+The Member 1 Phase III Postman collection is located at:
+
+postman/FinMarket-Enterprise_PhaseIII_M1.postman_collection.json
+
+Import the collection into Postman and configure a local
+development environment with:
+
+- baseUrl
+- adminEmail
+- adminPassword
+- password
+- newPassword
+
+The collection generates unique synthetic test accounts
+and captures authentication tokens automatically.
+
+Run all folders sequentially against the development
+application.
+
+The collection validates Identity, account security,
+Advisor profiles, invitations, relationship history,
+administration, JWT invalidation and shared authentication
+with Automation and Analytics.
+
+Actual business publisher integration and final
+five-member acceptance are validated separately.
+
+Do not commit populated credentials, JWTs or private
+Postman environment exports.
+
+Member 1 validation evidence is maintained in:
+
+docs/phaseIII/evidence/m1/
+
 ## 15. ChatGPT Use Acknowledgement
 
 OpenAI ChatGPT was used as a development and documentation assistance tool during the Phase I work, including:
