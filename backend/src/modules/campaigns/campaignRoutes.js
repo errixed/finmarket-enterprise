@@ -29,6 +29,7 @@ export function createCampaignRouter(
   router.get("/templates/:templateId", controller.getTemplate);
   router.post("/", controller.createCampaign);
   router.get("/", controller.listCampaigns);
+  router.get("/:campaignId/recipients", controller.recipients);
   router.get("/:campaignId/audience", controller.getAudience);
   router.post("/:campaignId/specialists", controller.assign);
   router.get("/:campaignId/specialists", controller.specialists);
