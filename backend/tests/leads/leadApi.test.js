@@ -368,7 +368,7 @@ test("withdrawal and archival block marketing eligibility, preserve history and 
     assert.equal((await request(path)).body.data.archivedAt,removal.body.data.archivedAt);
     assert.equal(await findLeadForDelivery(id,sample.advisorId),null);
     assert.ok(!(await findMarketingEligibleLeads(sample.advisorId)).some(lead=>String(lead._id)===id));
-    await assert.rejects(checkDelivery(),error=>error.code==="MARKETING_CONSENT_REQUIRED");
+    await assert.rejects(checkDelivery(), { statusCode: 403, code: "LEAD_ARCHIVED" });
     assert.equal(await Lead.countDocuments({_id:id}),1);
     const login=await request("/auth/login","POST",{email:advisorEmail,password:"TestPassword123!"},null);
     assert.equal(login.status,200);
@@ -403,6 +403,6 @@ test("archiving a lead blocks an already queued mock email at processing time", 
     assert.equal((await campaigns.getAudience({ advisorId, campaignId })).count, 0);
     await assert.rejects(
         delivery.processDelivery(String(job._id), actor, options),
-        { statusCode: 403, code: "MARKETING_CONSENT_REQUIRED" }
+        { statusCode: 403, code: "LEAD_ARCHIVED" }
     );
 });
