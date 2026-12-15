@@ -163,18 +163,7 @@ export function canRetryDelivery(job: DeliveryJob): boolean {
 export function formatDeliveryProviderLabel(
     provider: DeliveryProvider | null | undefined
 ): string {
-    switch (provider) {
-        case "MOCK_EMAIL":
-            return "Mock Email";
-        case "MOCK_FACEBOOK":
-            return "Mock Facebook";
-        case "GMAIL_SMTP":
-            return "Gmail SMTP";
-        case "META_FACEBOOK":
-            return "Meta Facebook";
-        default:
-            return "Unassigned";
-    }
+    return provider ?? "UNASSIGNED";
 }
 
 export function getRecipientDisplay(job: DeliveryJob): string {

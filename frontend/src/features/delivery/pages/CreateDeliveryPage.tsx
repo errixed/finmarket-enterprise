@@ -1,14 +1,9 @@
 "use client";
 
-import {
-    Suspense,
-    useMemo,
-    useState,
-    type FormEvent
-} from "react";
+import { Suspense, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FileText, Send } from "lucide-react";
+import { Eye, FileText, Send } from "lucide-react";
 import {
     Alert,
     Button,
@@ -17,6 +12,7 @@ import {
     ErrorState,
     Input,
     LoadingState,
+    Modal,
     PageHeader,
     Select,
     StatusBadge,
@@ -27,6 +23,7 @@ import {
 import { useAuth } from "@/auth/AuthContext";
 import { ROUTES, routePaths } from "@/config/routes";
 import { ROLES } from "@/types/auth";
+import { formatDateTime } from "@/utils/formatters";
 import { getErrorMessage } from "@/api/errorUtils";
 import { deliveryApi } from "../api/deliveryApi";
 import {
@@ -68,9 +65,7 @@ function CreateDeliveryForm() {
         [campaigns]
     );
 
-    const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(
-        null
-    );
+    const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
     const [leadId, setLeadId] = useState("");
     const [subject, setSubject] = useState("");
     const [body, setBody] = useState("");
@@ -79,11 +74,10 @@ function CreateDeliveryForm() {
     const [idempotencyKey, setIdempotencyKey] = useState("");
     const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
     const [templateLoading, setTemplateLoading] = useState(false);
+    const [previewOpen, setPreviewOpen] = useState(false);
 
     const campaignId = useMemo(() => {
-        if (selectedCampaignId !== null) {
-            return selectedCampaignId;
-        }
+        if (selectedCampaignId !== null) return selectedCampaignId;
         if (
             preselectedCampaignId &&
             activeCampaigns.some((c) => c._id === preselectedCampaignId)
@@ -109,6 +103,11 @@ function CreateDeliveryForm() {
         selectedCampaign?._id ?? null,
         isEmailCampaign,
         role
+    );
+
+    const selectedRecipient = useMemo(
+        () => recipients.find((r) => r.leadId === leadId) ?? null,
+        [leadId, recipients]
     );
 
     const queueMutation = useDeliveryMutation(deliveryApi.queue);
@@ -143,9 +142,7 @@ function CreateDeliveryForm() {
     };
 
     const handleLoadTemplate = async () => {
-        if (!selectedCampaign?.templateId || templateLoading) {
-            return;
-        }
+        if (!selectedCampaign?.templateId || templateLoading) return;
 
         setTemplateLoading(true);
         try {
@@ -172,21 +169,17 @@ function CreateDeliveryForm() {
         if (!selectedCampaign) {
             errors.campaignId = "Select an active campaign.";
         }
-
         if (isEmailCampaign && !leadId) {
             errors.leadId = "Select an eligible consented recipient.";
         }
-
         if (isEmailCampaign && subject.trim().length > 200) {
             errors.subject = "Subject must be 200 characters or fewer.";
         }
-
         if (!body.trim()) {
             errors.body = "Message body is required.";
         } else if (body.trim().length > 10_000) {
             errors.body = "Message body must be 10,000 characters or fewer.";
         }
-
         if (scheduleMode === "SCHEDULED") {
             if (!scheduledAtLocal) {
                 errors.scheduledAt = "Choose a scheduled date and time.";
@@ -195,12 +188,10 @@ function CreateDeliveryForm() {
                 if (Number.isNaN(parsed.getTime())) {
                     errors.scheduledAt = "Enter a valid scheduled date and time.";
                 } else if (parsed.getTime() <= Date.now()) {
-                    errors.scheduledAt =
-                        "Scheduled time must be in the future.";
+                    errors.scheduledAt = "Scheduled time must be in the future.";
                 }
             }
         }
-
         if (idempotencyKey.trim().length > 128) {
             errors.idempotencyKey =
                 "Idempotency key must be 128 characters or fewer.";
@@ -209,7 +200,7 @@ function CreateDeliveryForm() {
         return errors;
     };
 
-    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    const handleOpenPreview = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         queueMutation.clearError();
 
@@ -219,6 +210,12 @@ function CreateDeliveryForm() {
         if (Object.keys(errors).length > 0 || !selectedCampaign) {
             return;
         }
+
+        setPreviewOpen(true);
+    };
+
+    const handleConfirmQueue = async () => {
+        if (!selectedCampaign) return;
 
         try {
             const created = await queueMutation.run({
@@ -237,11 +234,12 @@ function CreateDeliveryForm() {
             });
 
             if (created) {
+                setPreviewOpen(false);
                 toast.success("Delivery queued successfully.");
                 router.push(routePaths.deliveryDetails(created._id));
             }
         } catch {
-            // Error is surfaced by queueMutation.error
+            setPreviewOpen(false);
         }
     };
 
@@ -266,7 +264,7 @@ function CreateDeliveryForm() {
         <section className={styles.page}>
             <PageHeader
                 title="Queue Delivery"
-                description="Select an active authorized campaign, verify recipient eligibility, and queue an email or Facebook delivery."
+                description="Select an active authorized campaign, verify recipient eligibility, preview the payload, and confirm delivery."
                 backHref={ROUTES.DELIVERIES}
                 backLabel="Back to Deliveries"
             />
@@ -308,7 +306,7 @@ function CreateDeliveryForm() {
                 >
                     <form
                         className={styles.form}
-                        onSubmit={handleSubmit}
+                        onSubmit={handleOpenPreview}
                         noValidate
                     >
                         {queueMutation.error && (
@@ -330,9 +328,7 @@ function CreateDeliveryForm() {
                                 value={campaignId}
                                 error={fieldErrors.campaignId}
                                 hint="Channel is locked to the selected campaign."
-                                onChange={(e) =>
-                                    handleCampaignChange(e.target.value)
-                                }
+                                onChange={(e) => handleCampaignChange(e.target.value)}
                             />
 
                             {selectedCampaign && (
@@ -341,14 +337,11 @@ function CreateDeliveryForm() {
                                         Selected Channel & Status
                                     </span>
                                     <span className={styles.badgeCluster}>
-                                        <StatusBadge
-                                            status={selectedCampaign.status}
-                                        />
+                                        <StatusBadge status={selectedCampaign.status} />
                                         <StatusBadge
                                             status={selectedCampaign.channel}
                                             label={
-                                                selectedCampaign.channel ===
-                                                "EMAIL"
+                                                selectedCampaign.channel === "EMAIL"
                                                     ? "Email Delivery"
                                                     : "Facebook Page Post"
                                             }
@@ -377,10 +370,10 @@ function CreateDeliveryForm() {
                                         variant="info"
                                         title="Privacy-protected recipient selection"
                                     >
-                                        Eligible consented leads are loaded from
-                                        the scoped campaign recipient contract.
-                                        Private lead emails remain hidden and
-                                        are verified server-side at send time.
+                                        Eligible consented leads are loaded from the
+                                        scoped campaign recipient contract. Private
+                                        lead emails remain hidden and are verified
+                                        server-side at send time.
                                     </Alert>
                                 )}
 
@@ -403,8 +396,8 @@ function CreateDeliveryForm() {
                                     >
                                         This campaign currently has no active,
                                         consented leads in its audience. Email
-                                        delivery cannot be queued until at least
-                                        one eligible lead consents.
+                                        delivery cannot be queued until at least one
+                                        eligible lead consents.
                                     </Alert>
                                 ) : (
                                     <Select
@@ -428,14 +421,11 @@ function CreateDeliveryForm() {
                         )}
 
                         {isFacebookCampaign && (
-                            <Alert
-                                variant="info"
-                                title="Facebook Page target"
-                            >
+                            <Alert variant="info" title="Facebook Page target">
                                 This delivery will publish to the configured
-                                Facebook Page (or Mock Facebook provider when
-                                running in simulation mode). No individual lead
-                                recipient is required.
+                                Facebook Page (META_FACEBOOK in live mode or
+                                MOCK_FACEBOOK in simulation mode). No individual
+                                lead recipient is required.
                             </Alert>
                         )}
 
@@ -484,9 +474,7 @@ function CreateDeliveryForm() {
                         />
 
                         <section className={styles.form}>
-                            <span className={styles.metaLabel}>
-                                Delivery Timing
-                            </span>
+                            <span className={styles.metaLabel}>Delivery Timing</span>
                             <nav
                                 className={styles.scheduleRow}
                                 aria-label="Delivery timing options"
@@ -527,9 +515,7 @@ function CreateDeliveryForm() {
                                         name="scheduleMode"
                                         value="SCHEDULED"
                                         checked={scheduleMode === "SCHEDULED"}
-                                        onChange={() =>
-                                            setScheduleMode("SCHEDULED")
-                                        }
+                                        onChange={() => setScheduleMode("SCHEDULED")}
                                     />
                                     Schedule for a future time
                                 </label>
@@ -571,40 +557,128 @@ function CreateDeliveryForm() {
                         />
 
                         <footer className={styles.formFooter}>
-                            <Link
-                                href={ROUTES.DELIVERIES}
-                                className={styles.inlineLink}
-                            >
+                            <Link href={ROUTES.DELIVERIES} className={styles.inlineLink}>
                                 Cancel
                             </Link>
                             <Button
                                 type="submit"
                                 variant="primary"
-                                icon={<Send size={16} />}
-                                loading={queueMutation.pending}
+                                icon={<Eye size={16} />}
                                 disabled={
                                     queueMutation.pending ||
                                     !selectedCampaign ||
                                     (isEmailCampaign &&
-                                        (recipientsLoading ||
-                                            recipients.length === 0))
+                                        (recipientsLoading || recipients.length === 0))
                                 }
                             >
-                                Queue Delivery
+                                Preview &amp; Confirm
                             </Button>
                         </footer>
                     </form>
                 </Card>
             )}
+
+            <Modal
+                open={previewOpen && Boolean(selectedCampaign)}
+                title={
+                    isFacebookCampaign
+                        ? "Preview & Confirm Facebook Publishing"
+                        : "Preview & Confirm Email Delivery"
+                }
+                description="Review the authorized target, schedule, and message content before queueing."
+                size="lg"
+                closeDisabled={queueMutation.pending}
+                onClose={() => setPreviewOpen(false)}
+                footer={
+                    <nav
+                        className={styles.rowActions}
+                        aria-label="Preview confirmation actions"
+                    >
+                        <Button
+                            variant="secondary"
+                            disabled={queueMutation.pending}
+                            onClick={() => setPreviewOpen(false)}
+                        >
+                            Back to Edit
+                        </Button>
+                        <Button
+                            variant="primary"
+                            icon={<Send size={16} />}
+                            loading={queueMutation.pending}
+                            disabled={queueMutation.pending}
+                            onClick={handleConfirmQueue}
+                        >
+                            {isFacebookCampaign
+                                ? "Confirm & Queue Post"
+                                : "Confirm & Queue Delivery"}
+                        </Button>
+                    </nav>
+                }
+            >
+                {selectedCampaign && (
+                    <section className={styles.previewSection}>
+                        <dl className={styles.metaList}>
+                            <article className={styles.metaItem}>
+                                <dt className={styles.metaLabel}>Campaign</dt>
+                                <dd className={styles.metaValue}>
+                                    {selectedCampaign.title}
+                                </dd>
+                            </article>
+
+                            <article className={styles.metaItem}>
+                                <dt className={styles.metaLabel}>Channel</dt>
+                                <dd className={styles.metaValue}>
+                                    {selectedCampaign.channel}
+                                </dd>
+                            </article>
+
+                            <article className={styles.metaItem}>
+                                <dt className={styles.metaLabel}>
+                                    {isFacebookCampaign
+                                        ? "Publishing Target"
+                                        : "Recipient"}
+                                </dt>
+                                <dd className={styles.metaValue}>
+                                    {isFacebookCampaign
+                                        ? "Configured Facebook Page"
+                                        : selectedRecipient?.label ??
+                                          "Authorized campaign lead"}
+                                </dd>
+                            </article>
+
+                            <article className={styles.metaItem}>
+                                <dt className={styles.metaLabel}>Schedule</dt>
+                                <dd className={styles.metaValue}>
+                                    {scheduleMode === "SCHEDULED" && scheduledAtLocal
+                                        ? formatDateTime(scheduledAtLocal)
+                                        : "Immediate processing"}
+                                </dd>
+                            </article>
+                        </dl>
+
+                        {isEmailCampaign && (
+                            <article className={styles.metaItem}>
+                                <span className={styles.metaLabel}>Subject</span>
+                                <p className={styles.metaValue}>
+                                    {subject.trim() || "(Default subject)"}
+                                </p>
+                            </article>
+                        )}
+
+                        <article className={styles.metaItem}>
+                            <span className={styles.metaLabel}>Message Preview</span>
+                            <p className={styles.contentBox}>{body.trim()}</p>
+                        </article>
+                    </section>
+                )}
+            </Modal>
         </section>
     );
 }
 
 export default function CreateDeliveryPage() {
     return (
-        <Suspense
-            fallback={<LoadingState message="Loading delivery form..." />}
-        >
+        <Suspense fallback={<LoadingState message="Loading delivery form..." />}>
             <CreateDeliveryForm />
         </Suspense>
     );

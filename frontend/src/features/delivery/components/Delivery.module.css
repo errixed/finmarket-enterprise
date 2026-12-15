@@ -248,3 +248,53 @@
 .paginationWrap {
     margin-top: var(--spacing-4);
 }
+.statusTabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2);
+    margin-bottom: var(--spacing-4);
+}
+
+.statusTab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    padding: var(--spacing-2) var(--spacing-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.statusTab:hover {
+    border-color: var(--color-primary);
+}
+
+.statusTabActive {
+    border-color: var(--color-primary);
+    background: var(--color-info-background);
+    color: var(--color-heading);
+    font-weight: var(--font-weight-semibold);
+}
+
+.tabCount {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    background: var(--color-background);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.previewSection {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+}

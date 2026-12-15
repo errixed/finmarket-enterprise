@@ -2,13 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-    Plus,
-    RefreshCw,
-    RotateCcw,
-    Send,
-    Eye
-} from "lucide-react";
+import { Plus, RefreshCw, RotateCcw, Send, Eye } from "lucide-react";
 import {
     Alert,
     Button,
@@ -31,10 +25,7 @@ import { ROLES } from "@/types/auth";
 import { formatDateTime, formatNumber } from "@/utils/formatters";
 import { getErrorMessage } from "@/api/errorUtils";
 import { deliveryApi } from "../api/deliveryApi";
-import {
-    useAuthorizedCampaigns,
-    useDeliveryHistory
-} from "../hooks/useDeliveries";
+import { useAuthorizedCampaigns, useDeliveryHistory } from "../hooks/useDeliveries";
 import ProviderStatusBanner from "../components/ProviderStatusBanner";
 import {
     canProcessDelivery,
@@ -53,10 +44,7 @@ import {
 } from "../types/delivery";
 import styles from "../components/Delivery.module.css";
 
-type PendingAction = {
-    type: "process" | "retry";
-    job: DeliveryJob;
-} | null;
+type PendingAction = { type: "process" | "retry"; job: DeliveryJob } | null;
 
 const CHANNEL_OPTIONS: SelectOption[] = [
     { value: "", label: "All channels" },
@@ -82,6 +70,15 @@ const PROVIDER_OPTIONS: SelectOption[] = [
     }))
 ];
 
+const PRESET_TABS: readonly { value: DeliveryStatus | ""; label: string }[] = [
+    { value: "", label: "All" },
+    { value: "PENDING", label: "Pending" },
+    { value: "PROCESSING", label: "Processing" },
+    { value: "SENT", label: "Sent" },
+    { value: "FAILED", label: "Failed" },
+    { value: "CANCELLED", label: "Cancelled" }
+];
+
 const INITIAL_FILTERS: DeliveryListFilters = {
     campaignId: "",
     channel: "",
@@ -98,8 +95,7 @@ export default function DeliveriesPage() {
     const toast = useToast();
 
     const isAdmin = role === ROLES.ADMIN;
-    const canOperate =
-        role === ROLES.ADVISOR || role === ROLES.MARKETING_SPECIALIST;
+    const canOperate = role === ROLES.ADVISOR || role === ROLES.MARKETING_SPECIALIST;
 
     const [filters, setFilters] = useState<DeliveryListFilters>(INITIAL_FILTERS);
     const [pendingAction, setPendingAction] = useState<PendingAction>(null);
@@ -130,11 +126,7 @@ export default function DeliveriesPage() {
         key: K,
         value: DeliveryListFilters[K]
     ) => {
-        setFilters((prev) => ({
-            ...prev,
-            [key]: value,
-            page: 1
-        }));
+        setFilters((prev) => ({ ...prev, [key]: value, page: 1 }));
     };
 
     const hasActiveFilters = Boolean(
@@ -185,9 +177,7 @@ export default function DeliveriesPage() {
                         </span>
                         <span className={styles.cellSecondary}>
                             {job.channel === "EMAIL" ? "Email" : "Facebook"}
-                            {job.content.subject
-                                ? ` · ${job.content.subject}`
-                                : ""}
+                            {job.content.subject ? ` · ${job.content.subject}` : ""}
                         </span>
                     </article>
                 )
@@ -231,12 +221,11 @@ export default function DeliveriesPage() {
                 header: "Provider & Mode",
                 render: (job) => (
                     <span>
-                        <span className={styles.cellPrimary}>
+                        <span className={`${styles.cellPrimary} ${styles.mono}`}>
                             {formatDeliveryProviderLabel(job.provider)}
                         </span>
                         <span className={styles.cellSecondary}>
-                            {job.simulated ? "Simulated" : "Live"} ·{" "}
-                            {job.attempts}{" "}
+                            {job.simulated ? "Simulated" : "Live"} · {job.attempts}{" "}
                             {job.attempts === 1 ? "attempt" : "attempts"}
                         </span>
                     </span>
@@ -263,6 +252,13 @@ export default function DeliveriesPage() {
     );
 
     const statusCounts = data?.statusCounts;
+    const totalCount = statusCounts
+        ? statusCounts.PENDING +
+          statusCounts.PROCESSING +
+          statusCounts.SENT +
+          statusCounts.FAILED +
+          statusCounts.CANCELLED
+        : null;
     const pagination = data?.pagination;
     const items = data?.items ?? [];
 
@@ -358,18 +354,14 @@ export default function DeliveriesPage() {
                             label="Campaign"
                             value={filters.campaignId ?? ""}
                             options={campaignSelectOptions}
-                            onChange={(e) =>
-                                updateFilter("campaignId", e.target.value)
-                            }
+                            onChange={(e) => updateFilter("campaignId", e.target.value)}
                         />
                     ) : (
                         <Input
                             label="Campaign ID"
                             placeholder="24-character campaign ID"
                             value={filters.campaignId ?? ""}
-                            onChange={(e) =>
-                                updateFilter("campaignId", e.target.value)
-                            }
+                            onChange={(e) => updateFilter("campaignId", e.target.value)}
                         />
                     )}
 
@@ -378,10 +370,7 @@ export default function DeliveriesPage() {
                         value={filters.channel ?? ""}
                         options={CHANNEL_OPTIONS}
                         onChange={(e) =>
-                            updateFilter(
-                                "channel",
-                                e.target.value as DeliveryChannel | ""
-                            )
+                            updateFilter("channel", e.target.value as DeliveryChannel | "")
                         }
                     />
 
@@ -413,18 +402,14 @@ export default function DeliveriesPage() {
                         label="Created From"
                         type="date"
                         value={filters.createdFrom ?? ""}
-                        onChange={(e) =>
-                            updateFilter("createdFrom", e.target.value)
-                        }
+                        onChange={(e) => updateFilter("createdFrom", e.target.value)}
                     />
 
                     <Input
                         label="Created To"
                         type="date"
                         value={filters.createdTo ?? ""}
-                        onChange={(e) =>
-                            updateFilter("createdTo", e.target.value)
-                        }
+                        onChange={(e) => updateFilter("createdTo", e.target.value)}
                     />
                 </div>
 
@@ -449,6 +434,48 @@ export default function DeliveriesPage() {
                         : "Authorized delivery jobs."
                 }
             >
+                <nav
+                    className={styles.statusTabs}
+                    aria-label="Delivery status presets"
+                >
+                    {PRESET_TABS.map((tab) => {
+                        const active = (filters.deliveryStatus ?? "") === tab.value;
+                        const count =
+                            tab.value === ""
+                                ? totalCount
+                                : statusCounts
+                                  ? statusCounts[tab.value]
+                                  : null;
+
+                        return (
+                            <button
+                                key={tab.label}
+                                type="button"
+                                aria-pressed={active}
+                                className={`${styles.statusTab} ${
+                                    active ? styles.statusTabActive : ""
+                                }`}
+                                onClick={() => updateFilter("deliveryStatus", tab.value)}
+                            >
+                                <span>{tab.label}</span>
+                                {count !== null && (
+                                    <span className={styles.tabCount}>
+                                        {formatNumber(count, 0)}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
+                </nav>
+
+                {filters.deliveryStatus === "FAILED" && (
+                    <Alert variant="warning" title="Failed delivery retry policy">
+                        Only definite provider rejections below the retry limit can
+                        be retried. Jobs flagged as Uncertain are blocked from retry
+                        to prevent duplicate sends.
+                    </Alert>
+                )}
+
                 {error ? (
                     <ErrorState
                         title="Unable to load delivery history"
@@ -480,9 +507,7 @@ export default function DeliveriesPage() {
                                     <Button
                                         variant="secondary"
                                         size="sm"
-                                        onClick={() =>
-                                            setFilters(INITIAL_FILTERS)
-                                        }
+                                        onClick={() => setFilters(INITIAL_FILTERS)}
                                     >
                                         Clear Filters
                                     </Button>
@@ -499,9 +524,7 @@ export default function DeliveriesPage() {
                             actions={(job) => (
                                 <div className={styles.rowActions}>
                                     <Link
-                                        href={routePaths.deliveryDetails(
-                                            job._id
-                                        )}
+                                        href={routePaths.deliveryDetails(job._id)}
                                         className={styles.inlineLink}
                                     >
                                         <Button
