@@ -1,0 +1,3 @@
+backend-1  | SIGTERM received. Shutting down...
+backend-1  | HTTP requests and background workers drained.
+backend-1  | MongoDB connection closed.

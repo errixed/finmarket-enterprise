@@ -1,6 +1,6 @@
 # Transactional Outbox Integration Contract
 
-Status: Approved by M1 and M5; business publisher integration validation pending.
+Status: Approved by M1 and M5; business publisher integration validation Approved.
 
 ## 1. Ownership
 

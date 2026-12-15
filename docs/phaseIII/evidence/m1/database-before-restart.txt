@@ -1,0 +1,11 @@
+activityEvents: 0
+advisorProfiles: 3
+advisorSpecialistAssignments: 3
+automationExecutions: 0
+automationRules: 1
+campaigns: 1
+deliveryJobs: 0
+leads: 0
+outboxEvents: 0
+templates: 1
+users: 6
