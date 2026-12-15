@@ -1,0 +1,1152 @@
+
+Validating Docker Compose configuration
+
+Installing frontend dependencies
+npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 464 packages, and audited 465 packages in 7s
+
+161 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   fsevents@2.3.3 (install: (install scripts present))
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+
+Running frontend lint
+
+> finmarket-enterprise-frontend@1.0.0 lint
+> eslint .
+
+
+Running frontend type checking
+
+> finmarket-enterprise-frontend@1.0.0 typecheck
+> next typegen && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+
+Running frontend tests
+
+> finmarket-enterprise-frontend@1.0.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/Users/errixed/Desktop/finmarket-enterprise/frontend[39m
+
+ [32m✓[39m src/api/tests/apiClient.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/auth/tests/AuthContext.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m src/config/tests/featureRoutes.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/Administration.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 398[2mms[22m[39m
+ [32m✓[39m src/features/automation/tests/AutomationPages.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 323[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/Collaboration.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 560[2mms[22m[39m
+ [32m✓[39m src/features/delivery/tests/DeliveryPages.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 859[2mms[22m[39m
+   [32m✓[39m CreateDeliveryPage [2m(2)[22m
+     [33m[2m✓[22m[39m previews and confirms an EMAIL delivery as Specialist[33m 377[2mms[22m[39m
+ [32m✓[39m src/auth/tests/ProtectedRoute.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m src/components/ui/tests/Modal.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 161[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/AdvisorProfilePage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 314[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/AdvisorDirectoryPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 261[2mms[22m[39m
+ [32m✓[39m src/config/tests/routes.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/RegisterPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1228[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/AccountSecurity.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 1762[2mms[22m[39m
+ [32m✓[39m src/layouts/tests/AccountMenu.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 299[2mms[22m[39m
+ [32m✓[39m src/features/automation/tests/RuleForm.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 474[2mms[22m[39m
+ [32m✓[39m src/config/tests/navigation.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/identityWrappers.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/components/ui/tests/FormFields.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 217[2mms[22m[39m
+ [32m✓[39m src/components/ui/tests/DataTable.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 107[2mms[22m[39m
+ [32m✓[39m src/auth/tests/RoleGuard.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+ [32m✓[39m src/components/ui/tests/ToastProvider.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 179[2mms[22m[39m
+ [32m✓[39m src/components/ui/tests/Pagination.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 106[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/AdvisorDetailsPage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 82[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/LoginPage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 470[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/relationship.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/components/ui/tests/Feedback.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 181[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/useIdentityMutation.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/useIdentityResource.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 245[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/validation.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/utils/tests/formatters.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m src/auth/tests/tokenUtils.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/config/tests/breadcrumbs.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/components/ui/tests/Button.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 99[2mms[22m[39m
+ [32m✓[39m src/features/leads/tests/LeadResource.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32m✓[39m src/features/campaigns/tests/Resource.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m src/features/leads/tests/LeadForm.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 220[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m37 passed[39m[22m[90m (37)[39m
+[2m      Tests [22m [1m[32m291 passed[39m[22m[90m (291)[39m
+[2m   Start at [22m 20:26:55
+[2m   Duration [22m 5.41s[2m (environment 39%, tests 28%, setup 13%, import 12%, transform 8%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 37 times[39m[2m · 12.50s total, 39% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+
+
+Building Next.js application
+
+> finmarket-enterprise-frontend@1.0.0 build
+> next build
+
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config.mjs took 7ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 532ms
+  Running TypeScript ...
+  Finished TypeScript in 989ms ...
+  Collecting page data using 7 workers ...
+  Generating static pages using 7 workers (0/30) ...
+  Generating static pages using 7 workers (7/30) 
+  Generating static pages using 7 workers (14/30) 
+  Generating static pages using 7 workers (22/30) 
+✓ Generating static pages using 7 workers (30/30) in 191ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /account
+├ ○ /account/advisor-profile
+├ ○ /account/security
+├ ○ /admin
+├ ○ /admin/assignments
+├ ○ /admin/roles
+├ ○ /admin/users
+├ ƒ /admin/users/[id]
+├ ○ /advisors
+├ ƒ /advisors/[id]
+├ ○ /analytics
+├ ○ /automations
+├ ƒ /automations/[id]
+├ ƒ /automations/[id]/edit
+├ ○ /automations/create
+├ ○ /automations/events
+├ ○ /automations/executions
+├ ○ /campaigns
+├ ƒ /campaigns/[id]
+├ ƒ /campaigns/[id]/audience
+├ ƒ /campaigns/[id]/edit
+├ ƒ /campaigns/[id]/specialists
+├ ○ /campaigns/create
+├ ○ /collaboration
+├ ○ /collaboration/invitations
+├ ○ /dashboard
+├ ○ /deliveries
+├ ƒ /deliveries/[id]
+├ ○ /deliveries/create
+├ ƒ /dev-ui
+├ ƒ /dev-ui/create
+├ ƒ /dev-ui/edit
+├ ƒ /health
+├ ƒ /leads
+├ ƒ /leads/[id]
+├ ƒ /leads/[id]/edit
+├ ○ /leads/create
+├ ○ /login
+├ ○ /register
+├ ○ /templates
+├ ƒ /templates/[id]
+├ ○ /templates/create
+└ ○ /unauthorized
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+Building and starting Docker services
+ Image finmarket-enterprise-frontend Building 
+ Image finmarket-enterprise-backend Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.09kB done
+#1 DONE 0.0s
+
+#2 [backend internal] load build definition from Dockerfile
+#2 transferring dockerfile: 342B done
+#2 DONE 0.0s
+
+#3 [frontend internal] load build definition from Dockerfile
+#3 transferring dockerfile: 905B done
+#3 DONE 0.0s
+
+#4 [backend internal] load metadata for docker.io/library/node:24-alpine
+#4 DONE 0.2s
+
+#5 [backend internal] load .dockerignore
+#5 transferring context: 84B done
+#5 DONE 0.0s
+
+#6 [frontend internal] load .dockerignore
+#6 transferring context: 129B done
+#6 DONE 0.0s
+
+#7 [frontend 1/8] FROM docker.io/library/node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+#7 resolve docker.io/library/node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 done
+#7 DONE 0.0s
+
+#8 [backend internal] load build context
+#8 transferring context: 9.03kB done
+#8 DONE 0.0s
+
+#9 [backend 5/8] COPY src ./src
+#9 CACHED
+
+#10 [backend 6/8] COPY scripts ./scripts
+#10 CACHED
+
+#11 [backend 3/8] COPY package.json package-lock.json ./
+#11 CACHED
+
+#12 [backend 7/8] COPY tests ./tests
+#12 CACHED
+
+#13 [backend 4/8] RUN npm ci --omit=dev
+#13 CACHED
+
+#14 [backend 8/8] RUN addgroup -S appgroup &&     adduser -S appuser -G appgroup
+#14 CACHED
+
+#15 [frontend internal] load build context
+#15 transferring context: 20.58kB 0.0s done
+#15 DONE 0.0s
+
+#16 [frontend runner 4/7] COPY --from=builder --chown=appuser:appgroup /app/public ./public
+#16 CACHED
+
+#17 [frontend dependencies 3/4] COPY package.json package-lock.json ./
+#17 CACHED
+
+#18 [frontend 2/8] WORKDIR /app
+#18 CACHED
+
+#19 [frontend builder 5/6] RUN mkdir -p public
+#19 CACHED
+
+#20 [frontend runner 3/7] RUN addgroup -S appgroup &&     adduser -S appuser -G appgroup
+#20 CACHED
+
+#21 [frontend builder 3/6] COPY --from=dependencies /app/node_modules ./node_modules
+#21 CACHED
+
+#22 [frontend runner 6/7] COPY --from=builder --chown=appuser:appgroup /app/.next/static ./.next/static
+#22 CACHED
+
+#23 [frontend builder 4/6] COPY . .
+#23 CACHED
+
+#24 [frontend dependencies 4/4] RUN npm ci
+#24 CACHED
+
+#25 [frontend runner 5/7] COPY --from=builder --chown=appuser:appgroup /app/.next/standalone ./
+#25 CACHED
+
+#26 [frontend builder 6/6] RUN npm run build
+#26 CACHED
+
+#27 [frontend runner 7/7] RUN mkdir -p .next/cache &&     chown -R appuser:appgroup .next
+#27 CACHED
+
+#28 [backend] exporting to image
+#28 exporting layers done
+#28 exporting manifest sha256:ab928b6eba718a6a3f7baf805934ce4b301821234bb0b5b851e1600d6946aba9 done
+#28 exporting config sha256:8d32e16cbb41591d5d1d80bbb50e04bb0bd383d47707db1db72e840467621419 done
+#28 exporting attestation manifest sha256:b47f85cb39b7aa858714ff1cee77943f2e3a49dc48929e4cbb354b03ed3f684e done
+#28 exporting manifest list sha256:d017a6cd4a78b8e24b4f725e332f1833c95e6d9b9013277209c1b7ae927c8dbf done
+#28 naming to docker.io/library/finmarket-enterprise-backend:latest done
+#28 unpacking to docker.io/library/finmarket-enterprise-backend:latest done
+#28 DONE 0.0s
+
+#29 [frontend] exporting to image
+#29 exporting layers done
+#29 exporting manifest sha256:8306da1747efdb6bd180f07fcdbe615ec4d00c42572b5228c0f3f59d30635a71 done
+#29 exporting config sha256:b5e8a73893ebee9a4dd32137e0341deec949118164a95a0e9431af7185b2a949 done
+#29 exporting attestation manifest sha256:67d51bcbdd425f59ac8d450f3ed902137832c8e6718095f6b80c43ebe37df0c4 done
+#29 exporting manifest list sha256:c275474b5a9b13e51adb784e25c7c55af1bd145b3ef338192238f6875566fce2 done
+#29 naming to docker.io/library/finmarket-enterprise-frontend:latest done
+#29 unpacking to docker.io/library/finmarket-enterprise-frontend:latest done
+#29 DONE 0.0s
+
+#30 [backend] resolving provenance for metadata file
+#30 DONE 0.0s
+
+#31 [frontend] resolving provenance for metadata file
+#31 DONE 0.0s
+ Image finmarket-enterprise-backend Built 
+ Image finmarket-enterprise-frontend Built 
+ Container finmarket-enterprise-nginx-1 Running 
+ Container finmarket-enterprise-frontend-1 Running 
+ Container finmarket-enterprise-backend-1 Running 
+ Container finmarket-enterprise-mongodb-1 Running 
+ Container finmarket-enterprise-mongodb-1 Waiting 
+ Container finmarket-enterprise-mongodb-1 Healthy 
+ Container finmarket-enterprise-backend-1 Waiting 
+ Container finmarket-enterprise-backend-1 Healthy 
+ Container finmarket-enterprise-backend-1 Waiting 
+ Container finmarket-enterprise-frontend-1 Waiting 
+ Container finmarket-enterprise-backend-1 Healthy 
+ Container finmarket-enterprise-frontend-1 Healthy 
+ Container finmarket-enterprise-mongodb-1 Waiting 
+ Container finmarket-enterprise-nginx-1 Waiting 
+ Container finmarket-enterprise-frontend-1 Waiting 
+ Container finmarket-enterprise-backend-1 Waiting 
+ Container finmarket-enterprise-backend-1 Healthy 
+ Container finmarket-enterprise-nginx-1 Healthy 
+ Container finmarket-enterprise-frontend-1 Healthy 
+ Container finmarket-enterprise-mongodb-1 Healthy 
+
+Validating backend JavaScript syntax
+
+> finmarket-enterprise-backend@2.0.0 check:syntax
+> node scripts/checkSyntax.js
+
+JavaScript syntax validation: 122/122 passed.
+
+Validating backend models
+
+> finmarket-enterprise-backend@2.0.0 validate:models
+> node tests/validateModels.js
+
+PASS: User
+PASS: AdvisorProfile
+PASS: Lead
+PASS: Campaign
+PASS: Template
+PASS: DeliveryJob
+PASS: AutomationRule
+PASS: ActivityEvent
+Validation completed: 8/8 passed
+
+Running backend tests
+
+> finmarket-enterprise-backend@2.0.0 test:ci
+> node --test --test-concurrency=1
+
+✔ MongoDB persistence, eligibility and restart/reconnect (224.509125ms)
+✔ reject unauthenticated requests and ownership spoofing (0.767083ms)
+✔ specialist requires both assignment and current relationship (0.386083ms)
+✔ specialist sees counts only and cannot change lifecycle or assignment (0.244167ms)
+✔ owner assignment is duplicate-safe and removal denies access (0.200708ms)
+✔ lifecycle, completion time and optimistic version (0.363958ms)
+✔ activation rejects absent audience and invalid template (0.1205ms)
+✔ schemas reject missing fields and duplicate assignments (5.284667ms)
+✔ recipient selection exposes IDs only and rechecks revoked access (0.943ms)
+✔ scheduled activation rejects stale claims and uses activation validation (0.281ms)
+▶ Automation analytics
+  ✔ requires authentication (2.260583ms)
+  ✔ an advisor with no data gets zeros, not errors (4.564625ms)
+  ✔ rule counts and groupings (2.379459ms)
+  ✔ event counts, groupings and matched-rule counts (2.605458ms)
+  ✔ simulated and executed actions are counted separately (1.942916ms)
+  ✔ business metrics: leads, conversion rate, campaigns, deliveries (1.797084ms)
+  ✔ the conversion rate is rounded to two decimals (9.552667ms)
+  ✔ advisors never see each other's numbers (3.375958ms)
+  ✔ a specialist sees only assigned campaigns and no lead data (4.027625ms)
+  ✔ an administrator sees the platform totals (1.598667ms)
+  ✔ the summary is computed from MongoDB, so new data shows up immediately (6.870541ms)
+  ✔ query parameters cannot widen the scope (2.517709ms)
+✔ Automation analytics (382.473917ms)
+▶ Automation authentication and authorization
+  ▶ authentication
+    ✔ a missing JWT is rejected on every endpoint (5.33825ms)
+    ✔ an invalid JWT is rejected (2.008292ms)
+    ✔ an expired JWT is rejected (0.449291ms)
+Server error: { name: 'AppError', code: 'AUTH_UNAVAILABLE' }
+    ✔ without the shared middleware the module refuses requests (fail closed) (1.528042ms)
+  ✔ authentication (9.832583ms)
+  ▶ advisor ownership
+    ✔ an advisor can create their own rule; ownerId comes from the token (5.771875ms)
+    ✔ a matching client-supplied ownerId is accepted (2.70925ms)
+    ✔ a client-supplied ownerId cannot override authenticated ownership (1.8605ms)
+    ✔ only advisors can create rules (specialists and admins cannot) (1.386667ms)
+    ✔ an advisor cannot modify or read another advisor's rule (2.474083ms)
+    ✔ listing returns only the caller's rules and refuses other owners (2.124209ms)
+    ✔ events and executions are limited to the owner (1.774459ms)
+    ✔ the owner of a rule cannot be changed (1.116417ms)
+  ✔ advisor ownership (19.548959ms)
+  ▶ marketing specialists
+    ✔ a specialist with no relationship sees nothing (11.829917ms)
+    ✔ an accepted relationship alone does not grant access (6.329458ms)
+    ✔ a campaign assignment alone does not grant access (relationship not accepted) (1.765ms)
+    ✔ relationship AND assignment grant access to campaign rules only (5.628791ms)
+    ✔ a specialist only sees events about their assigned campaigns (3.375583ms)
+    ✔ a specialist cannot create rules or simulate events (1.417375ms)
+    ✔ a specialist cannot change a rule unless the owner explicitly allowed it (4.272667ms)
+    ✔ with explicit permission a specialist may switch a rule on and off, nothing else (18.352042ms)
+    ✔ a rule on a campaign the specialist is not assigned to cannot be toggled (7.418291ms)
+    ✔ revoking the relationship removes the specialist's access immediately (11.270167ms)
+  ✔ marketing specialists (72.06075ms)
+  ▶ administrators
+    ✔ an administrator has read-only oversight (2.64975ms)
+  ✔ administrators (2.731709ms)
+  ▶ analytics access
+    ✔ private analytics need authentication (0.555ms)
+    ✔ an advisor's analytics only count their own resources (6.478833ms)
+    ✔ a specialist without access gets empty analytics and no lead data (2.02325ms)
+  ✔ analytics access (9.172458ms)
+✔ Automation authentication and authorization (397.440458ms)
+▶ Automation contracts
+  ▶ event matching (pure)
+    ✔ a rule matches on enabled, trigger and owner (0.495917ms)
+    ✔ ids compare equal whether they are strings or ObjectId-like values (0.076125ms)
+    ✔ a campaign-bound rule needs the same campaign on the event (0.091541ms)
+    ✔ unsafe trigger/action pairs never match (0.078334ms)
+    ✔ selectMatchingRules keeps only the matches, in order (0.390625ms)
+    ✔ scheduledFor is occurredAt plus the delay, with no drift (0.151333ms)
+    ✔ planExecution builds the idempotency key and keeps simulations apart (0.115459ms)
+  ✔ event matching (pure) (1.975917ms)
+  ▶ shared vocabulary
+    ✔ Phase I triggers and actions are all still supported (0.140292ms)
+    ✔ audit events are events but never triggers (0.0685ms)
+    ✔ every trigger has at least one permitted action (0.074083ms)
+  ✔ shared vocabulary (0.392917ms)
+  ▶ validation helpers (pure)
+    ✔ parseRuleCreate returns only allowed, normalized fields (0.258875ms)
+    ✔ parseRuleCreate rejects unknown and protected fields (0.229292ms)
+    ✔ parseEvent in simulation mode refuses internal-only fields (0.133708ms)
+    ✔ sanitizeMetadata passes safe data through unchanged (0.352875ms)
+  ✔ validation helpers (pure) (1.032625ms)
+  ▶ module boundaries
+    ✔ Automation never sends email itself (0.5035ms)
+    ✔ only the repository and adapters touch the database (0.343042ms)
+    ✔ other modules are reached only through adapters (0.346042ms)
+    ✔ authentication comes from the shared middleware, not a copy (0.302ms)
+  ✔ module boundaries (1.551167ms)
+  ▶ whole module with every neighbour mocked
+    ✔ rules, events, executions and analytics work against the contract alone (46.754334ms)
+    ✔ campaignId must reference an existing Campaign._id (1.517291ms)
+  ✔ whole module with every neighbour mocked (275.864375ms)
+✔ Automation contracts (281.186417ms)
+▶ Automation duplicate prevention
+  ▶ duplicate events
+    ✔ the same eventId is stored once and the second submission is a conflict (56.739708ms)
+    ✔ an eventId already used by another advisor is also rejected, without leaking it (11.457417ms)
+    ✔ ten concurrent submissions of one eventId create one event and one execution (45.014291ms)
+    ✔ a duplicate trusted event is reported as a duplicate and does nothing again (29.124125ms)
+    ✔ concurrent trusted publications of one event reach Delivery once (34.284459ms)
+    ✔ eventId is the dedup key and differs from the ActivityEvent _id (0.423834ms)
+  ✔ duplicate events (177.697125ms)
+  ▶ duplicate executions
+    ✔ one execution per event and rule; separate rules each run once (28.92425ms)
+    ✔ the database refuses a second execution for the same event and rule (1.25275ms)
+    ✔ the same rule runs again for a different event (27.904251ms)
+    ✔ two workers racing for the same due execution run it once (20.313375ms)
+    ✔ completed work is not repeated after a restart (35.700333ms)
+    ✔ an unfinished trusted event is resumed on redelivery without duplicating work (48.616958ms)
+  ✔ duplicate executions (163.074833ms)
+  ▶ retry and uncertain-outcome policy
+    ✔ a temporary Delivery outage is retried with the same idempotency key (26.967ms)
+    ✔ retries stop after the maximum number of attempts (26.318083ms)
+    ✔ a definite rejection from Delivery fails once and is not retried (17.91775ms)
+    ✔ an unknown outcome is marked UNCERTAIN and never retried automatically (15.141875ms)
+    ✔ work abandoned mid-run by a crashed worker becomes UNCERTAIN, not a repeat (14.588584ms)
+  ✔ retry and uncertain-outcome policy (101.2115ms)
+✔ Automation duplicate prevention (712.052333ms)
+▶ Automation event processing
+  ▶ simulated events
+    ✔ a valid event is persisted and matching enabled rules are identified (47.364667ms)
+    ✔ an event with no matching rule is stored and handled (11.242875ms)
+    ✔ disabled rules are ignored (12.608417ms)
+    ✔ rules belonging to another advisor never match (13.220083ms)
+    ✔ a campaign-specific rule only matches events about that campaign (17.9725ms)
+    ✔ with no body it simulates the Phase I sample LEAD_CREATED event (6.010291ms)
+    ✔ simulated events never call the delivery adapter (11.092542ms)
+  ✔ simulated events (120.232917ms)
+  ▶ validation and ownership
+    ✔ invalid event types are rejected (3.15625ms)
+    ✔ entity type must match the event type (0.855875ms)
+    ✔ malformed identifiers and unknown fields are rejected (4.334042ms)
+    ✔ references to missing or foreign entities are rejected (16.964333ms)
+    ✔ event ownership is verified: another owner's rules cannot be triggered (1.870167ms)
+    ✔ simulation is disabled in production unless explicitly enabled (9.679375ms)
+  ✔ validation and ownership (37.142375ms)
+  ▶ event metadata safety
+    ✔ benign metadata is stored (9.474625ms)
+    ✔ credentials and personal contact data are rejected (5.823208ms)
+    ✔ oversized or too deeply nested metadata is rejected (2.539083ms)
+    ✔ sensitive keys already in the database are redacted when read (4.591833ms)
+  ✔ event metadata safety (22.609667ms)
+  ▶ trusted events from other modules (mock event sources)
+    ✔ a Lead event runs the email action through the Delivery adapter (14.16225ms)
+    ✔ a successful action writes an audit event that cannot trigger anything (1.007792ms)
+    ✔ a Campaign event runs a notification without calling Delivery (9.9935ms)
+    ✔ a Delivery event can only trigger notifications (no delivery loop) (15.282792ms)
+    ✔ the owner must be an active advisor and the entity must exist (4.206292ms)
+    ✔ trusted events may carry their original occurrence time but not the future (4.5845ms)
+  ✔ trusted events from other modules (mock event sources) (58.891917ms)
+  ▶ event history
+    ✔ filters by event type, entity, campaign, status and source (5.8565ms)
+    ✔ filters by date range (1.35025ms)
+    ✔ sorting is stable (newest first) and pagination is database-backed (2.588083ms)
+    ✔ invalid queries return structured errors (2.159083ms)
+    ✔ processing outcomes are preserved in the history (1.121458ms)
+  ✔ event history (33.802958ms)
+✔ Automation event processing (549.519958ms)
+✔ Automation shutdown waits for an active processing pass (1.731084ms)
+✔ Automation execution service receives a shutdown signal (0.104583ms)
+✔ Stopped Automation worker can be started again (0.367041ms)
+✔ Outbox shutdown drains the current event without claiming another (0.6675ms)
+✔ Outbox passes never overlap during shutdown (0.20725ms)
+✔ A lost lease is not reported as a successful dispatch (0.119625ms)
+✔ Outbox passes enforce configured attempt limits (0.089792ms)
+✔ Outbox claim identifiers are unique (0.127708ms)
+✔ Provider credentials are not included in stored errors (0.131125ms)
+✔ Unsafe error codes are not retained (0.130084ms)
+✔ Permanent dispatch failures retain safe error codes (0.115417ms)
+▶ Transactional outbox (MongoDB)
+  ✔ a committed transaction stores the business record and its event (12.22875ms)
+  ✔ a rolled-back transaction leaves neither the record nor the event (6.241375ms)
+  ✔ an event is not dispatchable before its transaction commits (7.576417ms)
+  ✔ enqueueing the same eventId twice keeps one record (8.373833ms)
+  ✔ the worker dispatches to automation and the rule executes once (27.386583ms)
+  ✔ after a crash and restart the lease expires and no action is duplicated (42.697542ms)
+  ✔ an event whose entity is gone fails permanently and is kept (15.87175ms)
+  ✔ transient failures retry until the attempt limit (17.481583ms)
+  ✔ expired claims at the attempt limit are not dispatched again (6.063916ms)
+  ✔ an active claim is not failed before its lease expires (6.263791ms)
+  ✔ a stale claim cannot overwrite a newer worker claim (6.74125ms)
+✔ Transactional outbox (MongoDB) (397.076542ms)
+▶ Outbox configuration
+  ✔ backoff grows exponentially and is capped (0.698792ms)
+  ✔ invalid environment values fall back to defaults (0.123583ms)
+  ✔ client errors are permanent; server and network errors are transient (0.095542ms)
+  ✔ stored errors never contain connection strings or tokens (0.099125ms)
+✔ Outbox configuration (1.66475ms)
+▶ enqueueEvent
+  ✔ requires the caller's active transaction session (0.403ms)
+  ✔ stores a validated payload as PENDING (0.601542ms)
+  ✔ rejects invalid events before anything is written (0.389041ms)
+  ✔ a top-level campaignId is carried in metadata (0.166417ms)
+  ✔ the same eventId is never stored twice (0.136166ms)
+✔ enqueueEvent (1.861666ms)
+▶ Outbox worker
+  ✔ a successful dispatch is marked DISPATCHED with the original payload (0.724542ms)
+  ✔ a transient failure is retried with backoff, keeping the same eventId (0.182417ms)
+  ✔ exhausted retries end in FAILED and are kept for inspection (1.63975ms)
+  ✔ a permanent error fails immediately without retrying (0.187167ms)
+  ✔ an expired lease is recovered by another worker (0.47525ms)
+  ✔ overlapping passes do not run at the same time (5.747208ms)
+  ✔ start and stop control the polling loop (0.200375ms)
+✔ Outbox worker (9.399375ms)
+▶ Automation persistence (MongoDB)
+  ✔ creating a rule stores a document in MongoDB (32.9085ms)
+  ✔ a rule can be retrieved after it was created (11.664708ms)
+  ✔ rule updates persist (9.759584ms)
+  ✔ a simulated event stores an ActivityEvent and its executions (16.963375ms)
+  ✔ events can be retrieved after they were created (2.031875ms)
+  ✔ records remain available after a backend restart (21.106917ms)
+  ✔ invalid documents are rejected by the schemas (1.76175ms)
+  ✔ required indexes exist, including the unique ones (3.174917ms)
+✔ Automation persistence (MongoDB) (232.03375ms)
+▶ Automation rule validation
+  ▶ creation
+    ✔ a valid rule succeeds and applies defaults (33.123041ms)
+    ✔ a rule with every supported field succeeds (5.669583ms)
+    ✔ missing required fields are rejected (2.143417ms)
+    ✔ invalid names and descriptions are rejected (4.1065ms)
+    ✔ invalid trigger and action values are rejected (3.005417ms)
+    ✔ invalid delay values are rejected (9.08625ms)
+    ✔ invalid campaign references are rejected (2.42425ms)
+    ✔ another advisor's campaign cannot be used (3.218833ms)
+    ✔ unsafe trigger/action combinations are rejected (loop guard) (6.91ms)
+    ✔ a live email rule needs a campaign; a draft does not (4.41275ms)
+    ✔ protected, internal and unknown fields cannot be set (mass assignment) (4.372292ms)
+    ✔ action configuration is validated (1.320833ms)
+    ✔ malformed bodies are rejected (1.940083ms)
+  ✔ creation (82.710583ms)
+  ▶ updates
+    ✔ allowed fields can be updated (6.146208ms)
+    ✔ rules can be enabled and disabled (4.889458ms)
+    ✔ protected fields cannot be changed (2.348792ms)
+    ✔ an empty update and invalid values are rejected (1.981333ms)
+    ✔ the merged rule must still be a safe combination (4.219542ms)
+    ✔ changing to another advisor's campaign is rejected (3.628708ms)
+    ✔ a campaign can be attached and detached (5.329791ms)
+    ✔ rule updates enforce ownership (0.991417ms)
+    ✔ a missing rule returns 404 and a malformed id returns 400 (1.897917ms)
+  ✔ updates (34.745291ms)
+  ▶ listing
+    ✔ filters work and invalid filters are rejected (6.0585ms)
+    ✔ search matches rule names literally and stays within the owner's rules (12.063708ms)
+    ✔ pagination is stable: no gaps or repeats across pages (16.127041ms)
+  ✔ listing (34.386875ms)
+✔ Automation rule validation (440.26125ms)
+▶ Automation scheduled follow-ups
+  ✔ scheduledFor is occurredAt plus delayMinutes, stored in MongoDB (53.804417ms)
+  ✔ nothing runs early; it runs once when due (32.30825ms)
+  ✔ a zero delay runs immediately (25.834125ms)
+  ✔ an event whose delay has already elapsed runs right away (20.994042ms)
+  ✔ scheduled work survives a restart and a fresh worker runs it (38.842833ms)
+  ✔ several workers share the schedule without running anything twice (58.891167ms)
+  ✔ a rule disabled before the due time is skipped, not executed (13.866375ms)
+  ✔ a rule that was re-enabled before the due time still runs (20.966917ms)
+  ✔ an execution whose campaign no longer belongs to the owner fails safely (21.0175ms)
+  ✔ Delivery failures are recorded on the execution and in the rule history (20.009041ms)
+  ✔ executions are visible through the API with their schedule (11.848792ms)
+  ▶ worker
+    ✔ a tick processes due work and never throws (17.89725ms)
+    ✔ passes never overlap (0.455542ms)
+    ✔ a failing pass is logged and the next pass still works (0.07675ms)
+    ✔ start and stop control the polling loop (203.310417ms)
+  ✔ worker (223.174375ms)
+✔ Automation scheduled follow-ups (783.589542ms)
+✔ campaign routes return the documented success envelope (31.492416ms)
+✔ campaign routes reject unauthenticated requests and derive advisor ownership (7.976833ms)
+Test database connected: finmarket_test_campaign_service_8580fa4c8af5
+Identity indexes initialized.
+✔ creates campaigns with normalized default audience criteria (143.850958ms)
+✔ rejects unsupported strategies and invalid audience statuses (0.30375ms)
+✔ requires a future date to schedule a campaign (0.121042ms)
+✔ activation requires an advisor-owned template matching the channel (0.141ms)
+✔ activation requires eligible audience members and records completion (0.198375ms)
+✔ campaign updates cannot change advisor ownership or revive terminal campaigns (0.116083ms)
+✔ active campaigns cannot lose their template or all eligible leads (0.122917ms)
+✔ audience preview returns only the campaign's matching leads (0.165208ms)
+✔ 8.1 Persistence: stores, retrieves, updates, and survives reconnection (170.626375ms)
+✔ 8.1 Schema validation & indexes: rejects invalid documents and enforces indexes (18.98775ms)
+✔ 8.2 Auth: rejects missing, invalid, and expired JWTs (37.816875ms)
+✔ 8.2 Auth: Advisor ownership, client advisorId spoof, and mass assignment protection (46.224042ms)
+✔ 8.2 Auth: Assigned specialist succeeds, unassigned rejected, revoked relationship invalidates access (30.403917ms)
+✔ 8.3 Campaign validation: rejects missing, invalid ID, non-active, and channel mismatch (22.873375ms)
+✔ 8.4 Consent: enforces consent, unsubscribe, email match, audience, ownership, and post-queue revocation (51.53175ms)
+✔ 8.5 Queue processing: blocks early scheduled runs, prevents concurrent double-send, and enforces retry policy (66.148625ms)
+✔ 8.6 Providers & Rate Limiter: config selection, credential redaction, and rate limits (3.03425ms)
+✔ 8.7 History: filters by campaign/channel/status, paginates, and scopes by Advisor & Specialist (50.360542ms)
+✔ 8.8 Contracts: Automation queueing enforces consent and emits shared lifecycle events (25.761375ms)
+✔ 8.8 Contracts: works independently with mocked external contracts (7.939625ms)
+✔ P3.1 Transactional Outbox: commits DELIVERY_QUEUED/SENT/FAILED with advisor ownerId, zero PII, and rolls back on failure (41.879792ms)
+✔ P3.2 Admin Read-Only & Role Privacy: ADMIN views history/details, mutations return 403, raw emails hidden (22.647166ms)
+✔ P3.3 Safety Guards: rejects archived leads and blocks retry on uncertain provider outcomes (39.567167ms)
+✔ P3.4 Automation Idempotency & Worker Restart / Revoked Specialist Recheck (27.32775ms)
+Test database connected: finmarket_test_identity_legacy_e389e1ab94f4
+Identity indexes initialized.
+[2026-12-15T01:27:18.510Z] POST /api/v1/auth/register 201 - 39.95ms
+[2026-12-15T01:27:18.544Z] POST /api/v1/auth/login 200 - 28.29ms
+[2026-12-15T01:27:18.547Z] GET /api/v1/health 200 - 1.10ms
+✔ Health endpoint returns 200 (182.531541ms)
+✔ Advisor is stored with persistent ObjectId (0.1715ms)
+[2026-12-15T01:27:18.550Z] POST /api/v1/auth/register 409 - 1.20ms
+✔ Reject duplicate email registration (2.404083ms)
+[2026-12-15T01:27:18.551Z] POST /api/v1/auth/register 400 - 0.47ms
+✔ Reject invalid email (1.389292ms)
+[2026-12-15T01:27:18.602Z] POST /api/v1/auth/login 200 - 50.02ms
+✔ Login with correct credentials returns JWT (51.053458ms)
+[2026-12-15T01:27:18.629Z] POST /api/v1/auth/login 401 - 25.44ms
+✔ Reject incorrect password (27.019625ms)
+[2026-12-15T01:27:18.634Z] GET /api/v1/advisors 200 - 4.21ms
+✔ List public advisors (5.083209ms)
+[2026-12-15T01:27:18.638Z] GET /api/v1/advisors/6b209776feef785027e9e5c7 200 - 2.45ms
+✔ Get advisor by ID (3.451541ms)
+[2026-12-15T01:27:18.640Z] PATCH /api/v1/advisors/6b209776feef785027e9e5c7 401 - 0.45ms
+✔ Reject profile update without JWT (1.679417ms)
+[2026-12-15T01:27:18.648Z] PATCH /api/v1/advisors/6b209776feef785027e9e5c7 200 - 7.02ms
+✔ Update own advisor profile (8.3185ms)
+[2026-12-15T01:27:18.650Z] GET /api/v1/advisors/6b209776feef785027e9e5c7 200 - 1.29ms
+✔ Retrieve updated advisor profile (1.938875ms)
+[2026-12-15T01:27:18.652Z] PATCH /api/v1/advisors/6b209776feef785027e9e5c7 400 - 1.26ms
+✔ Reject invalid consultation type (2.122ms)
+[2026-12-15T01:27:18.654Z] PATCH /api/v1/advisors/6b209776feef785027e9e5c7 400 - 1.11ms
+✔ Reject modification of advisor User ID (1.939208ms)
+[2026-12-15T01:27:18.656Z] PATCH /api/v1/advisors/6b209776feef785027e9e5c7 400 - 1.40ms
+✔ Reject empty update request (2.27375ms)
+[2026-12-15T01:27:18.659Z] GET /api/v1/advisors/507f1f77bcf86cd799439011 404 - 1.67ms
+✔ Return 404 for nonexistent advisor (2.268667ms)
+Test database connected: finmarket_test_identity_phase_ii_1d3897343d5c
+Identity indexes initialized.
+[2026-12-15T01:27:19.157Z] POST /api/v1/auth/login 200 - 31.48ms
+[2026-12-15T01:27:19.196Z] POST /api/v1/auth/register 201 - 32.32ms
+✔ Advisor registration persists User and AdvisorProfile (231.826292ms)
+[2026-12-15T01:27:19.225Z] POST /api/v1/auth/register 201 - 26.79ms
+✔ Specialist registration does not create AdvisorProfile (28.611459ms)
+[2026-12-15T01:27:19.228Z] POST /api/v1/auth/register 409 - 1.18ms
+✔ Duplicate email is rejected (3.744708ms)
+[2026-12-15T01:27:19.231Z] POST /api/v1/auth/register 400 - 0.39ms
+✔ Public ADMIN registration is rejected (1.413958ms)
+[2026-12-15T01:27:19.232Z] POST /api/v1/auth/register 400 - 0.14ms
+✔ Privileged registration fields are rejected (0.897875ms)
+[2026-12-15T01:27:19.258Z] POST /api/v1/auth/login 200 - 25.32ms
+[2026-12-15T01:27:19.285Z] POST /api/v1/auth/login 200 - 24.80ms
+✔ Login returns signed JWT (52.564ms)
+[2026-12-15T01:27:19.311Z] POST /api/v1/auth/login 401 - 24.83ms
+✔ Incorrect password is rejected (26.128625ms)
+[2026-12-15T01:27:19.312Z] GET /api/v1/auth/me 401 - 0.33ms
+✔ Missing JWT is rejected (1.5005ms)
+[2026-12-15T01:27:19.313Z] GET /api/v1/auth/me 401 - 0.24ms
+✔ Invalid JWT is rejected (0.878125ms)
+[2026-12-15T01:27:19.314Z] GET /api/v1/auth/me 401 - 0.24ms
+✔ Expired JWT is rejected (0.940708ms)
+[2026-12-15T01:27:19.317Z] GET /api/v1/auth/me 200 - 2.17ms
+✔ Authenticated Advisor context uses AdvisorProfile ID (2.662417ms)
+[2026-12-15T01:27:19.322Z] PATCH /api/v1/advisors/6b209777a64ba2b4024eb1e1 200 - 4.38ms
+✔ Advisor can update own profile (5.219ms)
+[2026-12-15T01:27:19.324Z] PATCH /api/v1/advisors/6b209777a64ba2b4024eb1e1 403 - 0.88ms
+✔ Specialist cannot update Advisor profile (1.550792ms)
+[2026-12-15T01:27:19.329Z] POST /api/v1/advisor-invitations 201 - 4.83ms
+✔ Advisor can invite Marketing Specialist (5.504958ms)
+[2026-12-15T01:27:19.332Z] POST /api/v1/advisor-invitations 409 - 2.29ms
+✔ Duplicate invitation is rejected (2.953958ms)
+[2026-12-15T01:27:19.337Z] GET /api/v1/advisor-invitations 200 - 4.47ms
+✔ Specialist can list their pending invitations (4.999708ms)
+[2026-12-15T01:27:19.339Z] POST /api/v1/advisor-invitations/6b209777a64ba2b4024eb1e3/accept 403 - 1.12ms
+✔ Only invited specialist can accept (1.699167ms)
+[2026-12-15T01:27:19.344Z] POST /api/v1/advisor-invitations/6b209777a64ba2b4024eb1e3/accept 200 - 3.83ms
+✔ Invited specialist accepts invitation (4.495791ms)
+[2026-12-15T01:27:19.347Z] GET /api/v1/advisor-assignments 200 - 2.21ms
+✔ Accepted assignment appears in Advisor list (2.80975ms)
+[2026-12-15T01:27:19.350Z] DELETE /api/v1/advisor-assignments/6b209777a64ba2b4024eb1e3 200 - 3.09ms
+✔ Advisor revokes accepted assignment (3.584542ms)
+[2026-12-15T01:27:19.352Z] GET /api/v1/advisor-assignments 200 - 0.87ms
+✔ Revoked assignment disappears from accepted list (1.546333ms)
+[2026-12-15T01:27:19.353Z] GET /api/v1/auth/me 200 - 0.96ms
+[2026-12-15T01:27:19.355Z] PATCH /api/v1/admin/users/6b209777a64ba2b4024eb1df/status 409 - 0.72ms
+✔ Administrator cannot deactivate own account (2.785333ms)
+[2026-12-15T01:27:19.384Z] POST /api/v1/auth/register 201 - 28.41ms
+[2026-12-15T01:27:19.386Z] PATCH /api/v1/advisors/6b209777a64ba2b4024eb1e5 403 - 1.95ms
+✔ Advisor cannot modify another Advisor's profile (34.052ms)
+[2026-12-15T01:27:19.416Z] POST /api/v1/auth/register 201 - 26.72ms
+[2026-12-15T01:27:19.446Z] POST /api/v1/auth/register 201 - 29.00ms
+[2026-12-15T01:27:19.471Z] POST /api/v1/auth/login 200 - 24.77ms
+[2026-12-15T01:27:19.476Z] POST /api/v1/advisor-invitations 201 - 3.82ms
+[2026-12-15T01:27:19.478Z] POST /api/v1/advisor-invitations/6b209777a64ba2b4024eb1e8/accept 403 - 0.88ms
+✔ Unrelated specialist cannot accept another invitation (88.970125ms)
+[2026-12-15T01:27:19.505Z] POST /api/v1/auth/register 201 - 26.92ms
+[2026-12-15T01:27:19.531Z] POST /api/v1/auth/login 200 - 24.64ms
+[2026-12-15T01:27:19.535Z] POST /api/v1/advisor-invitations 201 - 3.98ms
+[2026-12-15T01:27:19.538Z] POST /api/v1/advisor-invitations/6b209777a64ba2b4024eb1ea/decline 200 - 2.52ms
+✔ Specialist can decline an invitation (60.448834ms)
+[2026-12-15T01:27:19.540Z] GET /api/v1/admin/users 403 - 1.05ms
+[2026-12-15T01:27:19.567Z] POST /api/v1/auth/register 201 - 27.06ms
+[2026-12-15T01:27:19.593Z] POST /api/v1/auth/login 200 - 24.77ms
+[2026-12-15T01:27:19.594Z] GET /api/v1/admin/users 403 - 0.78ms
+✔ Role restrictions protect administrative endpoints (55.8595ms)
+[2026-12-15T01:27:19.598Z] GET /api/v1/admin/assignments 200 - 3.02ms
+✔ Administrator can review relationships (3.547916ms)
+[2026-12-15T01:27:19.601Z] PATCH /api/v1/admin/users/6b209777a64ba2b4024eb1e2/status 200 - 2.46ms
+[2026-12-15T01:27:19.602Z] GET /api/v1/auth/me 401 - 0.70ms
+✔ Inactive user cannot access protected routes (4.104292ms)
+✔ M1: role permission checks are explicit (0.08075ms)
+✔ M1: permission middleware requires authentication (0.049458ms)
+✔ M1: permission middleware denies unauthorized roles (0.053458ms)
+✔ M1: permission middleware allows permitted roles (0.043583ms)
+✔ M1: permission middleware rejects empty permission requirements (0.176916ms)
+✔ M1: role middleware still supports existing callers (0.033583ms)
+[2026-12-15T01:27:19.630Z] POST /api/v1/auth/register 201 - 27.26ms
+[2026-12-15T01:27:19.632Z] GET /api/v1/advisors 200 - 1.37ms
+[2026-12-15T01:27:19.633Z] GET /api/v1/advisors/6b209777a64ba2b4024eb1ef 200 - 0.93ms
+[2026-12-15T01:27:19.636Z] PATCH /api/v1/admin/users/6b209777a64ba2b4024eb1ee/status 200 - 2.31ms
+[2026-12-15T01:27:19.637Z] GET /api/v1/advisors 200 - 0.95ms
+[2026-12-15T01:27:19.638Z] GET /api/v1/advisors/6b209777a64ba2b4024eb1ef 404 - 0.78ms
+✔ M1: inactive Advisors are hidden from public directory and lookup (36.436083ms)
+[2026-12-15T01:27:19.640Z] GET /api/v1/admin/users/6b209777a64ba2b4024eb1e0 200 - 0.84ms
+✔ M1: Administrator can retrieve an individual user (1.484167ms)
+[2026-12-15T01:27:19.641Z] GET /api/v1/admin/roles 200 - 0.53ms
+✔ M1: Administrator can inspect role permissions (0.939458ms)
+[2026-12-15T01:27:19.642Z] GET /api/v1/admin/users/6b209777a64ba2b4024eb1e0/permissions 200 - 0.79ms
+✔ M1: Administrator can inspect user permissions (1.167833ms)
+[2026-12-15T01:27:19.643Z] GET /api/v1/admin/roles 403 - 0.68ms
+✔ M1: Advisor cannot inspect administrative permissions (1.01125ms)
+[2026-12-15T01:27:19.644Z] GET /api/v1/admin/users/invalid-id 400 - 0.47ms
+✔ M1: Invalid administrative user ID is rejected (0.804375ms)
+[2026-12-15T01:27:19.645Z] GET /api/v1/admin/users/6b209777a64ba2b4024eb1f0 404 - 0.58ms
+✔ M1: Nonexistent administrative user returns 404 (0.896833ms)
+[2026-12-15T01:27:19.646Z] PATCH /api/v1/admin/users/6b209777a64ba2b4024eb1e0/status 400 - 0.47ms
+✔ M1: Administrator cannot modify privileged fields through status endpoint (1.272792ms)
+[2026-12-15T01:27:19.648Z] GET /api/v1/auth/me 200 - 0.73ms
+[2026-12-15T01:27:19.649Z] PATCH /api/v1/admin/users/6B209777A64BA2B4024EB1DF/status 409 - 0.64ms
+✔ M1: Administrator cannot deactivate their account using uppercase ID (2.097375ms)
+[2026-12-15T01:27:19.676Z] POST /api/v1/auth/register 201 - 27.03ms
+[2026-12-15T01:27:19.701Z] POST /api/v1/auth/login 200 - 24.65ms
+[2026-12-15T01:27:19.706Z] POST /api/v1/advisor-invitations 201 - 4.09ms
+[2026-12-15T01:27:19.709Z] POST /api/v1/advisor-invitations/6b209777a64ba2b4024eb1f2/accept 200 - 2.78ms
+[2026-12-15T01:27:19.713Z] DELETE /api/v1/admin/assignments/6b209777a64ba2b4024eb1f2 200 - 2.33ms
+[2026-12-15T01:27:19.716Z] DELETE /api/v1/admin/assignments/6b209777a64ba2b4024eb1f2 404 - 1.37ms
+✔ M1: Administrator can revoke an accepted assignment (67.460625ms)
+[2026-12-15T01:27:19.717Z] DELETE /api/v1/admin/assignments/invalid-id 400 - 0.45ms
+✔ M1: Invalid administrative assignment ID is rejected (0.805458ms)
+[2026-12-15T01:27:19.718Z] DELETE /api/v1/admin/assignments/6b209777a64ba2b4024eb1f3 403 - 0.76ms
+✔ M1: Advisor cannot use administrative revocation endpoint (1.11475ms)
+[2026-12-15T01:27:19.745Z] POST /api/v1/auth/register 201 - 26.71ms
+[2026-12-15T01:27:19.771Z] POST /api/v1/auth/login 200 - 24.64ms
+[2026-12-15T01:27:19.774Z] PATCH /api/v1/auth/me 200 - 3.09ms
+[2026-12-15T01:27:19.775Z] PATCH /api/v1/auth/me 400 - 0.53ms
+[2026-12-15T01:27:19.776Z] PATCH /api/v1/auth/me 400 - 0.37ms
+[2026-12-15T01:27:19.777Z] PATCH /api/v1/auth/me 400 - 0.57ms
+[2026-12-15T01:27:19.802Z] PATCH /api/v1/auth/me 401 - 24.54ms
+[2026-12-15T01:27:19.828Z] PATCH /api/v1/auth/me 409 - 25.19ms
+[2026-12-15T01:27:19.855Z] PATCH /api/v1/auth/me 200 - 27.24ms
+[2026-12-15T01:27:19.907Z] PATCH /api/v1/auth/me/password 200 - 50.98ms
+[2026-12-15T01:27:19.908Z] GET /api/v1/auth/me 401 - 0.62ms
+[2026-12-15T01:27:19.933Z] POST /api/v1/auth/login 401 - 24.24ms
+[2026-12-15T01:27:19.958Z] POST /api/v1/auth/login 200 - 24.72ms
+[2026-12-15T01:27:19.960Z] GET /api/v1/auth/me 200 - 0.73ms
+✔ M1: Specialist can maintain their account securely (241.542708ms)
+[2026-12-15T01:27:19.987Z] POST /api/v1/auth/register 201 - 26.97ms
+[2026-12-15T01:27:20.012Z] POST /api/v1/auth/login 200 - 24.66ms
+[2026-12-15T01:27:20.015Z] PATCH /api/v1/admin/users/6b209777a64ba2b4024eb1f5/status 200 - 2.08ms
+[2026-12-15T01:27:20.016Z] GET /api/v1/auth/me 401 - 0.54ms
+[2026-12-15T01:27:20.017Z] GET /api/v1/admin/users/6b209777a64ba2b4024eb1f5/permissions 200 - 0.68ms
+[2026-12-15T01:27:20.019Z] PATCH /api/v1/admin/users/6b209777a64ba2b4024eb1f5/status 200 - 1.32ms
+[2026-12-15T01:27:20.020Z] GET /api/v1/auth/me 401 - 0.42ms
+[2026-12-15T01:27:20.045Z] POST /api/v1/auth/login 200 - 24.55ms
+✔ M1: Deactivation permanently invalidates previously issued JWTs (85.161125ms)
+[2026-12-15T01:27:20.046Z] PATCH /api/v1/auth/me 401 - 0.10ms
+✔ M1: Account modification requires authentication (0.776917ms)
+[2026-12-15T01:27:20.046Z] PATCH /api/v1/auth/me/password 401 - 0.07ms
+✔ M1: Password changes require authentication (0.448667ms)
+[2026-12-15T01:27:20.073Z] POST /api/v1/auth/register 201 - 26.76ms
+[2026-12-15T01:27:20.101Z] POST /api/v1/auth/register 201 - 26.77ms
+[2026-12-15T01:27:20.107Z] PATCH /api/v1/admin/users/6b209778a64ba2b4024eb1f6/status 200 - 1.94ms
+✔ M1: Inactive advisors cannot authorize specialist relationships (62.777875ms)
+Test database connected: finmarket_test_identity_phase_iii_fd26d6efda1c
+Identity indexes initialized.
+[2026-12-15T01:27:20.602Z] POST /api/v1/auth/login 200 - 34.79ms
+[2026-12-15T01:27:20.644Z] POST /api/v1/auth/register 201 - 35.39ms
+[2026-12-15T01:27:20.670Z] POST /api/v1/auth/login 200 - 25.10ms
+[2026-12-15T01:27:20.699Z] POST /api/v1/auth/register 201 - 27.87ms
+[2026-12-15T01:27:20.725Z] POST /api/v1/auth/login 200 - 24.89ms
+[2026-12-15T01:27:20.753Z] POST /api/v1/auth/register 201 - 27.14ms
+[2026-12-15T01:27:20.779Z] POST /api/v1/auth/login 200 - 24.73ms
+[2026-12-15T01:27:20.807Z] POST /api/v1/auth/register 201 - 27.32ms
+[2026-12-15T01:27:20.834Z] POST /api/v1/auth/login 200 - 25.23ms
+[2026-12-15T01:27:20.836Z] GET /api/v1/auth/me 401 - 1.15ms
+✔ JWT without expiration is rejected (403.648ms)
+[2026-12-15T01:27:20.838Z] GET /api/v1/auth/me 401 - 0.59ms
+✔ JWT without token version is rejected (1.353417ms)
+[2026-12-15T01:27:20.839Z] GET /api/v1/auth/me 401 - 0.21ms
+✔ JWT with a negative token version is rejected (0.859042ms)
+[2026-12-15T01:27:20.840Z] GET /api/v1/auth/me 401 - 0.20ms
+✔ JWT with a non-integer token version is rejected (0.894708ms)
+[2026-12-15T01:27:20.841Z] GET /api/v1/auth/me 401 - 0.17ms
+✔ JWT without a role is rejected (0.767417ms)
+[2026-12-15T01:27:20.843Z] GET /api/v1/auth/me 401 - 1.32ms
+✔ JWT with a role different from the stored role is rejected (1.852292ms)
+[2026-12-15T01:27:20.844Z] GET /api/v1/auth/me 401 - 0.19ms
+✔ JWT signed with an incorrect secret is rejected (0.711875ms)
+[2026-12-15T01:27:20.845Z] GET /api/v1/auth/me 401 - 0.15ms
+✔ JWT with an incorrect issuer is rejected (0.664542ms)
+[2026-12-15T01:27:20.845Z] GET /api/v1/auth/me 401 - 0.24ms
+✔ JWT with an incorrect audience is rejected (0.87575ms)
+[2026-12-15T01:27:20.846Z] GET /api/v1/auth/me 401 - 0.18ms
+✔ JWT using an unapproved algorithm is rejected (0.80625ms)
+[2026-12-15T01:27:20.847Z] GET /api/v1/auth/me 401 - 0.17ms
+✔ Expired JWT is rejected (0.718125ms)
+[2026-12-15T01:27:20.850Z] GET /api/v1/advisors/me 200 - 2.34ms
+✔ Advisor can retrieve their own private profile (2.854375ms)
+[2026-12-15T01:27:20.851Z] GET /api/v1/advisors/me 401 - 0.19ms
+✔ Private advisor profile endpoint requires authentication (0.633458ms)
+[2026-12-15T01:27:20.852Z] GET /api/v1/advisors/me 403 - 0.87ms
+✔ Specialist cannot retrieve a private advisor profile (1.4265ms)
+[2026-12-15T01:27:20.854Z] GET /api/v1/advisors/me 403 - 1.85ms
+✔ Administrator cannot use advisor-only profile endpoint (2.537542ms)
+[2026-12-15T01:27:20.857Z] GET /api/v1/advisors 200 - 1.37ms
+[2026-12-15T01:27:20.858Z] GET /api/v1/advisors/6b209778fa37da493ae1bd72 404 - 0.72ms
+✔ Private advisor profile is hidden from the public directory (3.00475ms)
+[2026-12-15T01:27:20.860Z] PATCH /api/v1/advisors/6b209778fa37da493ae1bd74 403 - 1.19ms
+✔ Advisor cannot modify another advisor's private profile (2.462209ms)
+[2026-12-15T01:27:20.866Z] PATCH /api/v1/advisors/6b209778fa37da493ae1bd72 200 - 4.98ms
+[2026-12-15T01:27:20.869Z] GET /api/v1/advisors/6b209778fa37da493ae1bd72 200 - 2.84ms
+[2026-12-15T01:27:20.872Z] PATCH /api/v1/advisors/6b209778fa37da493ae1bd72 200 - 2.76ms
+[2026-12-15T01:27:20.873Z] GET /api/v1/advisors/6b209778fa37da493ae1bd72 404 - 0.40ms
+[2026-12-15T01:27:20.875Z] GET /api/v1/advisors/me 200 - 1.51ms
+✔ Changing public visibility updates directory availability (14.570875ms)
+[2026-12-15T01:27:20.905Z] POST /api/v1/auth/register 201 - 29.51ms
+[2026-12-15T01:27:20.909Z] POST /api/v1/auth/register 409 - 33.10ms
+✔ Concurrent registration cannot create duplicate users or profiles (36.346167ms)
+[2026-12-15T01:27:20.938Z] POST /api/v1/auth/register 201 - 26.57ms
+[2026-12-15T01:27:20.964Z] POST /api/v1/auth/login 200 - 25.02ms
+[2026-12-15T01:27:20.992Z] POST /api/v1/auth/register 201 - 27.24ms
+[2026-12-15T01:27:21.017Z] POST /api/v1/auth/login 200 - 24.93ms
+[2026-12-15T01:27:21.047Z] PATCH /api/v1/auth/me 200 - 28.56ms
+[2026-12-15T01:27:21.048Z] PATCH /api/v1/auth/me 409 - 29.36ms
+✔ Concurrent email changes cannot create duplicate accounts (137.254042ms)
+[2026-12-15T01:27:21.075Z] POST /api/v1/auth/register 201 - 26.22ms
+[2026-12-15T01:27:21.101Z] POST /api/v1/auth/login 200 - 24.65ms
+[2026-12-15T01:27:21.158Z] PATCH /api/v1/auth/me/password 409 - 56.57ms
+[2026-12-15T01:27:21.159Z] PATCH /api/v1/auth/me/password 200 - 57.28ms
+[2026-12-15T01:27:21.160Z] GET /api/v1/auth/me 401 - 1.04ms
+[2026-12-15T01:27:21.188Z] POST /api/v1/auth/login 200 - 27.13ms
+✔ Concurrent password changes cannot both succeed (140.68825ms)
+[2026-12-15T01:27:21.191Z] POST /api/v1/advisor-invitations 400 - 1.33ms
+✔ Invitation requires exactly one recipient identifier (2.169667ms)
+[2026-12-15T01:27:21.193Z] POST /api/v1/advisor-invitations 400 - 1.37ms
+✔ Invitation without a recipient is rejected (2.138375ms)
+[2026-12-15T01:27:21.222Z] POST /api/v1/auth/register 201 - 28.09ms
+[2026-12-15T01:27:21.248Z] POST /api/v1/auth/login 200 - 24.84ms
+[2026-12-15T01:27:21.254Z] POST /api/v1/advisor-invitations 201 - 5.62ms
+[2026-12-15T01:27:21.255Z] POST /api/v1/advisor-invitations 409 - 5.57ms
+✔ Concurrent invitations cannot create duplicate active relationships (62.139708ms)
+[2026-12-15T01:27:21.283Z] POST /api/v1/auth/register 201 - 26.84ms
+[2026-12-15T01:27:21.308Z] POST /api/v1/auth/login 200 - 24.45ms
+[2026-12-15T01:27:21.311Z] PATCH /api/v1/admin/users/6b209779fa37da493ae1bd81/status 200 - 2.18ms
+[2026-12-15T01:27:21.314Z] POST /api/v1/advisor-invitations 400 - 2.60ms
+✔ Inactive specialists cannot receive invitations (58.547125ms)
+[2026-12-15T01:27:21.342Z] POST /api/v1/auth/register 201 - 27.21ms
+[2026-12-15T01:27:21.368Z] POST /api/v1/auth/login 200 - 24.60ms
+[2026-12-15T01:27:21.373Z] POST /api/v1/advisor-invitations 201 - 4.30ms
+[2026-12-15T01:27:21.375Z] PATCH /api/v1/admin/users/6b209779fa37da493ae1bd82/status 200 - 2.09ms
+[2026-12-15T01:27:21.377Z] POST /api/v1/advisor-invitations/6b209779fa37da493ae1bd84/accept 409 - 1.43ms
+✔ Invitation from an inactive advisor cannot be accepted (62.735083ms)
+[2026-12-15T01:27:21.378Z] GET /api/v1/advisor-assignments/history 401 - 0.12ms
+✔ Relationship history requires authentication (0.478125ms)
+[2026-12-15T01:27:21.379Z] GET /api/v1/advisor-assignments/history 403 - 0.66ms
+✔ Administrator cannot use participant relationship history (1.062875ms)
+[2026-12-15T01:27:21.406Z] POST /api/v1/auth/register 201 - 26.97ms
+[2026-12-15T01:27:21.431Z] POST /api/v1/auth/login 200 - 24.63ms
+[2026-12-15T01:27:21.459Z] POST /api/v1/auth/register 201 - 27.22ms
+[2026-12-15T01:27:21.484Z] POST /api/v1/auth/login 200 - 24.52ms
+[2026-12-15T01:27:21.489Z] POST /api/v1/advisor-invitations 201 - 4.22ms
+[2026-12-15T01:27:21.517Z] POST /api/v1/auth/register 201 - 26.87ms
+[2026-12-15T01:27:21.542Z] POST /api/v1/auth/login 200 - 24.53ms
+[2026-12-15T01:27:21.545Z] POST /api/v1/advisor-invitations 201 - 3.02ms
+[2026-12-15T01:27:21.549Z] POST /api/v1/advisor-invitations/6b209779fa37da493ae1bd8a/accept 200 - 3.52ms
+[2026-12-15T01:27:21.576Z] POST /api/v1/auth/register 201 - 26.81ms
+[2026-12-15T01:27:21.601Z] POST /api/v1/auth/login 200 - 24.42ms
+[2026-12-15T01:27:21.605Z] POST /api/v1/advisor-invitations 201 - 3.22ms
+[2026-12-15T01:27:21.609Z] POST /api/v1/advisor-invitations/6b209779fa37da493ae1bd8c/decline 200 - 3.05ms
+[2026-12-15T01:27:21.636Z] POST /api/v1/auth/register 201 - 27.18ms
+[2026-12-15T01:27:21.663Z] POST /api/v1/auth/login 200 - 26.05ms
+[2026-12-15T01:27:21.667Z] POST /api/v1/advisor-invitations 201 - 3.30ms
+[2026-12-15T01:27:21.671Z] POST /api/v1/advisor-invitations/6b209779fa37da493ae1bd8e/accept 200 - 3.62ms
+[2026-12-15T01:27:21.674Z] DELETE /api/v1/advisor-assignments/6b209779fa37da493ae1bd8e 200 - 2.48ms
+[2026-12-15T01:27:21.677Z] GET /api/v1/advisor-assignments/history 200 - 2.27ms
+[2026-12-15T01:27:21.680Z] GET /api/v1/advisor-invitations 200 - 2.27ms
+[2026-12-15T01:27:21.681Z] GET /api/v1/advisor-assignments 200 - 1.45ms
+✔ Relationship history contains all four relationship states (302.744ms)
+[2026-12-15T01:27:21.685Z] POST /api/v1/advisor-invitations 201 - 3.06ms
+[2026-12-15T01:27:21.687Z] GET /api/v1/advisor-assignments/history 200 - 1.28ms
+✔ Advisor relationship history is isolated by ownership (5.421833ms)
+[2026-12-15T01:27:21.716Z] POST /api/v1/auth/register 201 - 28.31ms
+[2026-12-15T01:27:21.741Z] POST /api/v1/auth/login 200 - 24.89ms
+[2026-12-15T01:27:21.746Z] POST /api/v1/advisor-invitations 201 - 4.06ms
+[2026-12-15T01:27:21.749Z] GET /api/v1/advisor-assignments/history 200 - 2.05ms
+✔ Specialist relationship history is isolated by ownership (61.9065ms)
+[2026-12-15T01:27:21.776Z] POST /api/v1/auth/register 201 - 26.82ms
+[2026-12-15T01:27:21.801Z] POST /api/v1/auth/login 200 - 24.54ms
+[2026-12-15T01:27:21.806Z] POST /api/v1/advisor-invitations 201 - 4.29ms
+[2026-12-15T01:27:21.809Z] POST /api/v1/advisor-invitations/6b209779fa37da493ae1bd95/decline 200 - 1.81ms
+[2026-12-15T01:27:21.809Z] POST /api/v1/advisor-invitations/6b209779fa37da493ae1bd95/accept 409 - 2.66ms
+✔ Only one concurrent invitation response can succeed (60.774333ms)
+[2026-12-15T01:27:21.838Z] POST /api/v1/auth/register 201 - 27.48ms
+[2026-12-15T01:27:21.863Z] POST /api/v1/auth/login 200 - 24.58ms
+[2026-12-15T01:27:21.867Z] POST /api/v1/advisor-invitations 201 - 3.84ms
+[2026-12-15T01:27:21.870Z] POST /api/v1/advisor-invitations/6b209779fa37da493ae1bd98/accept 200 - 2.46ms
+[2026-12-15T01:27:21.874Z] DELETE /api/v1/advisor-assignments/6b209779fa37da493ae1bd98 200 - 2.54ms
+[2026-12-15T01:27:21.877Z] GET /api/v1/advisor-assignments/history 200 - 1.80ms
+✔ Revoking a relationship removes collaboration authorization (67.681459ms)
+Test database connected: finmarket_test_infrastructure_d9ea597c182f
+Identity indexes initialized.
+✔ M1 infrastructure: shared MongoDB connection is healthy (87.997542ms)
+[2026-12-15T01:27:22.284Z] GET /api/v1/health 200 - 2.39ms
+✔ M1 infrastructure: health endpoint reports database availability (16.109083ms)
+✔ M1 infrastructure: missing MongoDB URI is rejected (0.30875ms)
+✔ M1 infrastructure: server configuration rejects missing MongoDB URI (18.303625ms)
+✔ M1 infrastructure: invalid JWT secret is rejected (16.918834ms)
+✔ M1 infrastructure: invalid MongoDB URI prevents startup (107.569709ms)
+[2026-12-15T01:27:22.479Z] POST /api/v1/auth/register 201 - 36.48ms
+[2026-12-15T01:27:22.482Z] GET /api/v1/health 503 - 0.17ms
+[2026-12-15T01:27:22.525Z] POST /api/v1/auth/login 200 - 26.73ms
+[2026-12-15T01:27:22.526Z] GET /api/v1/health 200 - 0.52ms
+✔ M1 infrastructure: users survive database reconnection (93.003167ms)
+✔ M1 infrastructure: controlled administrator provisioning (293.953ms)
+Test database connected: finmarket_test_transactions_e0e26646c134
+✔ Shared transaction: MongoDB supports transactions (28.372416ms)
+✔ Shared transaction: writes are committed (9.012458ms)
+✔ Shared transaction: business record and event commit together (3.566375ms)
+✔ Shared transaction: failed operations roll back all writes (2.884834ms)
+✔ Shared transaction: failed event write rolls back business change (3.950917ms)
+✔ Shared transaction: uncommitted records are not externally visible (2.930459ms)
+✔ Shared transaction: callback result is returned (0.628875ms)
+✔ Shared transaction: invalid operation is rejected (0.109541ms)
+Test database connected: finmarket_test_integration_b4dfc896ae0c
+Identity indexes initialized.
+(node:2802) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Integration: create advisor, lead, template and campaign (218.455292ms)
+(node:2802) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+✔ Integration: campaign audience includes consenting leads (41.68ms)
+(node:2802) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+✔ Integration: audience excludes non-consenting leads (36.779583ms)
+(node:2802) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+✔ Integration: activate campaign with eligible audience (43.073167ms)
+(node:2802) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+✔ Integration: inactive campaign cannot queue delivery (35.626958ms)
+(node:2802) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+✔ Integration: queue and process a mock email (48.250666ms)
+(node:2802) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+(node:2802) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+✔ Integration: withdrawing consent prevents processing (47.214542ms)
+Test database connected: finmarket_test_leads_27abb7557aea
+Identity indexes initialized.
+[2026-12-15T01:27:24.305Z] POST /api/v1/auth/register 201 - 38.47ms
+[2026-12-15T01:27:24.339Z] POST /api/v1/auth/login 200 - 28.22ms
+[2026-12-15T01:27:24.370Z] POST /api/v1/auth/register 201 - 28.91ms
+[2026-12-15T01:27:24.396Z] POST /api/v1/auth/login 200 - 25.08ms
+[2026-12-15T01:27:24.424Z] POST /api/v1/auth/register 201 - 27.47ms
+[2026-12-15T01:27:24.450Z] POST /api/v1/auth/login 200 - 24.97ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[2026-12-15T01:27:24.460Z] POST /api/v1/leads 201 - 8.88ms
+[2026-12-15T01:27:24.463Z] GET /api/v1/leads/6b20977c852f4eaf2d9b2638 200 - 2.32ms
+[2026-12-15T01:27:24.468Z] GET /api/v1/leads 200 - 3.70ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.477Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2638 200 - 8.60ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.483Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2638 200 - 4.28ms
+[2026-12-15T01:27:24.485Z] GET /api/v1/leads 200 - 1.79ms
+✔ create, normalize, read, filter and update leads through HTTP (361.047042ms)
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.491Z] POST /api/v1/leads 201 - 4.95ms
+[2026-12-15T01:27:24.494Z] GET /api/v1/leads 200 - 1.94ms
+✔ default consent is false and records support pagination (8.388042ms)
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.497Z] POST /api/v1/leads 400 - 2.23ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.499Z] POST /api/v1/leads 400 - 1.74ms
+[2026-12-15T01:27:24.500Z] POST /api/v1/leads 400 - 0.82ms
+[2026-12-15T01:27:24.501Z] POST /api/v1/leads 400 - 0.69ms
+[2026-12-15T01:27:24.503Z] POST /api/v1/leads 400 - 0.73ms
+[2026-12-15T01:27:24.504Z] POST /api/v1/leads 400 - 0.68ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.505Z] POST /api/v1/leads 400 - 1.23ms
+[2026-12-15T01:27:24.506Z] POST /api/v1/leads 400 - 0.76ms
+[2026-12-15T01:27:24.508Z] POST /api/v1/leads 400 - 0.95ms
+[2026-12-15T01:27:24.510Z] POST /api/v1/leads 400 - 1.09ms
+[2026-12-15T01:27:24.511Z] POST /api/v1/leads 400 - 0.87ms
+✔ reject invalid create fields rather than silently casting values (17.231583ms)
+[2026-12-15T01:27:24.513Z] GET /api/v1/leads 400 - 1.00ms
+[2026-12-15T01:27:24.514Z] GET /api/v1/leads 400 - 0.86ms
+[2026-12-15T01:27:24.515Z] GET /api/v1/leads 400 - 0.89ms
+[2026-12-15T01:27:24.517Z] GET /api/v1/leads 400 - 0.90ms
+[2026-12-15T01:27:24.518Z] GET /api/v1/leads 400 - 0.79ms
+[2026-12-15T01:27:24.519Z] GET /api/v1/leads 400 - 0.72ms
+[2026-12-15T01:27:24.520Z] GET /api/v1/leads 400 - 0.79ms
+[2026-12-15T01:27:24.521Z] GET /api/v1/leads 400 - 1.09ms
+[2026-12-15T01:27:24.523Z] GET /api/v1/leads 400 - 0.97ms
+[2026-12-15T01:27:24.524Z] GET /api/v1/leads/bad 400 - 0.85ms
+[2026-12-15T01:27:24.525Z] GET /api/v1/leads/507f1f77bcf86cd799439099 404 - 1.18ms
+[2026-12-15T01:27:24.528Z] PATCH /api/v1/leads/507f1f77bcf86cd799439099 404 - 2.07ms
+✔ reject invalid filters and report missing records (16.520292ms)
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.533Z] POST /api/v1/leads 201 - 4.80ms
+[2026-12-15T01:27:24.535Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2647 400 - 0.91ms
+[2026-12-15T01:27:24.536Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2647 400 - 0.76ms
+[2026-12-15T01:27:24.537Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2647 400 - 0.65ms
+[2026-12-15T01:27:24.539Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2647 400 - 0.95ms
+[2026-12-15T01:27:24.540Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2647 400 - 0.73ms
+[2026-12-15T01:27:24.542Z] GET /api/v1/leads/6b20977c852f4eaf2d9b2647 200 - 0.92ms
+[2026-12-15T01:27:24.543Z] GET /api/v1/health 200 - 0.39ms
+✔ invalid updates do not mutate stored records; health remains available (14.928334ms)
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.547Z] POST /api/v1/leads 201 - 3.89ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.551Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b264a 200 - 3.66ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.555Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b264a 200 - 3.22ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.559Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b264a 200 - 3.49ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.563Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b264a 200 - 3.53ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.567Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b264a 200 - 3.21ms
+✔ only active consent withdrawal records an unsubscribe timestamp (24.406958ms)
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.571Z] POST /api/v1/leads 201 - 3.30ms
+[2026-12-15T01:27:24.572Z] GET /api/v1/leads 401 - 0.11ms
+[2026-12-15T01:27:24.573Z] GET /api/v1/leads 403 - 0.64ms
+[2026-12-15T01:27:24.574Z] GET /api/v1/leads/6b20977c852f4eaf2d9b2652 404 - 0.91ms
+[2026-12-15T01:27:24.575Z] GET /api/v1/leads 403 - 0.65ms
+[2026-12-15T01:27:24.576Z] POST /api/v1/leads 403 - 0.65ms
+✔ lead access is authenticated and scoped to the advisor profile (8.440666ms)
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.580Z] POST /api/v1/leads 201 - 4.19ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.583Z] POST /api/v1/leads 409 - 1.67ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.586Z] POST /api/v1/leads 201 - 3.12ms
+[2026-12-15T01:27:24.588Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2655 400 - 1.28ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.592Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2655 200 - 3.99ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.600Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2655 200 - 7.39ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.605Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2655 200 - 4.56ms
+[2026-12-15T01:27:24.607Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2655 400 - 1.40ms
+✔ duplicate contacts are scoped to an advisor and lifecycle order is enforced (31.3685ms)
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.612Z] POST /api/v1/leads 201 - 4.38ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.615Z] POST /api/v1/leads 409 - 1.78ms
+[2026-12-15T01:27:24.616Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2664 400 - 1.24ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.620Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2664 200 - 2.98ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.626Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2664 200 - 5.04ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.629Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2664 200 - 3.03ms
+✔ committed lead events use owner User ID, unique stable IDs and no contact details (22.805084ms)
+✔ business and outbox writes roll back together and retry IDs are stable (5.934792ms)
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.640Z] POST /api/v1/leads 201 - 3.43ms
+[2026-12-15T01:27:24.641Z] DELETE /api/v1/leads/6b20977c852f4eaf2d9b2673 401 - 0.10ms
+[2026-12-15T01:27:24.642Z] DELETE /api/v1/leads/6b20977c852f4eaf2d9b2673 403 - 0.55ms
+[2026-12-15T01:27:24.643Z] DELETE /api/v1/leads/6b20977c852f4eaf2d9b2673 404 - 1.19ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.647Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2673 200 - 3.89ms
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.651Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2673 200 - 2.63ms
+[2026-12-15T01:27:24.654Z] DELETE /api/v1/leads/6b20977c852f4eaf2d9b2673 200 - 2.58ms
+[2026-12-15T01:27:24.656Z] DELETE /api/v1/leads/6b20977c852f4eaf2d9b2673 200 - 1.65ms
+[2026-12-15T01:27:24.657Z] PATCH /api/v1/leads/6b20977c852f4eaf2d9b2673 409 - 1.02ms
+[2026-12-15T01:27:24.659Z] GET /api/v1/leads 200 - 1.30ms
+[2026-12-15T01:27:24.661Z] GET /api/v1/leads 200 - 1.39ms
+[2026-12-15T01:27:24.662Z] GET /api/v1/leads/6b20977c852f4eaf2d9b2673 200 - 1.03ms
+[2026-12-15T01:27:24.688Z] POST /api/v1/auth/login 200 - 24.66ms
+[2026-12-15T01:27:24.690Z] GET /api/v1/leads/6b20977c852f4eaf2d9b2673 200 - 1.53ms
+✔ withdrawal and archival block marketing eligibility, preserve history and reject unrelated roles (54.531917ms)
+(node:2814) [MONGOOSE] Warning: Mongoose: `Document.prototype.validateSync()` is deprecated and will be removed in Mongoose 10. Use `Document.prototype.validate()` instead.
+[2026-12-15T01:27:24.695Z] POST /api/v1/leads 201 - 3.93ms
+[2026-12-15T01:27:24.718Z] DELETE /api/v1/leads/6b20977c852f4eaf2d9b2678 200 - 3.50ms
+✔ archiving a lead blocks an already queued mock email at processing time (29.001292ms)
+﹣ Development seed integration (0.257958ms) # SKIP
+ℹ tests 359
+ℹ suites 35
+ℹ pass 359
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14944.512341
+
+Validating Nginx configuration
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+Running gateway integration tests
+✔ Gateway: frontend health is available (27.61425ms)
+✔ Gateway: backend health is available (2.994583ms)
+✔ Gateway: homepage is served by Next.js (7.084875ms)
+✔ Gateway: Next.js static resources are available (7.64925ms)
+✔ Gateway: login page is available (2.715084ms)
+✔ Gateway: registration route is available (3.109833ms)
+✔ Gateway: public advisor directory is available (2.2555ms)
+✔ Gateway: public advisor API is available (3.811917ms)
+✔ Gateway: protected identity API rejects anonymous access (2.079708ms)
+✔ Gateway: protected CRM API rejects anonymous access (1.067333ms)
+✔ Gateway: unknown API routes return JSON errors (0.996542ms)
+✔ Gateway: unknown frontend routes return not found (2.611666ms)
+✔ Gateway: development reference routes are unavailable (1.560667ms)
+✔ Gateway: required security headers are present (1.775ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.639583
+
+Foundation validation completed successfully.
