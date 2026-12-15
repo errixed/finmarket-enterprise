@@ -15,6 +15,8 @@ export function createCampaignController(service) {
       ),
     getAudience: async (req, res) =>
       send(res, await service.getAudience(req.user, req.params.campaignId)),
+    recipients: async (req, res) =>
+      send(res, await service.recipients(req.user, req.params.campaignId)),
     createTemplate: async (req, res) =>
       send(res, await service.createTemplate(req.user, req.body), 201),
     listTemplates: async (req, res) =>

@@ -136,6 +136,11 @@ const deliveryJobSchema = new mongoose.Schema(
             default: null
         },
 
+        outcomeUncertain: {
+            type: Boolean,
+            default: false
+        },
+
         idempotencyKey: {
             type: String,
             trim: true,

@@ -150,6 +150,14 @@ export function createCampaignAccess(
         ? result
         : { campaignId: result.campaignId, count: result.count };
     },
+    async recipients(user, campaignId) {
+      const p = await principal(user);
+      const campaign = await authorized(p, campaignId);
+      const audience = await service.getAudience({ advisorId: campaign.advisorId, campaignId });
+      await authorized(await principal(user), campaignId);
+      return { campaignId: audience.campaignId, count: audience.count,
+        recipients: audience.recipients.map(lead => ({ leadId: String(lead._id) })) };
+    },
     async createTemplate(user, payload) {
       const p = await principal(user);
       const advisorId = owner(p);

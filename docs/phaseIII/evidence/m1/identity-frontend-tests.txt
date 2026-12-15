@@ -1,0 +1,32 @@
+
+> finmarket-enterprise-frontend@1.0.0 test
+> vitest run src/features/identity
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/Users/errixed/Desktop/finmarket-enterprise/frontend[39m
+
+ [32m✓[39m src/features/identity/tests/AdvisorDirectoryPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 212[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/AdvisorProfilePage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 225[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/LoginPage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 390[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/Administration.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 421[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/Collaboration.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 571[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/useIdentityMutation.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/AdvisorDetailsPage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 78[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/useIdentityResource.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 230[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/validation.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/identityWrappers.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/RegisterPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1035[2mms[22m[39m
+   [32m✓[39m Registration page [2m(7)[22m
+     [33m[2m✓[22m[39m registers an advisor and redirects to login[33m 326[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/relationship.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/features/identity/tests/AccountSecurity.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 1344[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m      Tests [22m [1m[32m98 passed[39m[22m[90m (98)[39m
+[2m   Start at [22m 17:50:18
+[2m   Duration [22m 2.31s[2m (environment 38%, tests 36%, setup 13%, import 10%, transform 3%)[22m
+
+[2mEnvironment [22m [33mjsdom was created 13 times[39m[2m · 4.87s total, 38% of tracked time[22m
+[2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
+

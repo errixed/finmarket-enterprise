@@ -5,6 +5,8 @@ import repository from "./leadRepository.js";
 import { identityRepository } from "../identity/identityRepository.js";
 import { ROLES } from "../identity/identityConstants.js";
 import AppError from "../../utils/AppError.js";
+import { runInTransaction } from "../../utils/runInTransaction.js";
+import { publishLeadEvent } from "./leadEvents.js";
 
 const editableFields = [
     "advisorId", "name", "email", "phone", "interest", "status",
@@ -63,7 +65,7 @@ function validateBody(input, partial = false) {
 function validateListQuery(query) {
     const allowed = [
         "advisorId", "status", "marketingConsent", "source", "interest",
-        "search", "page", "limit"
+        "search", "page", "limit", "archived"
     ];
 
     for (const [key, value] of Object.entries(query)) {
@@ -76,6 +78,10 @@ function validateListQuery(query) {
     if (query.advisorId && !objectIdPattern.test(query.advisorId)) fail("Invalid advisorId filter.");
     if (query.marketingConsent !== undefined && !["true", "false"].includes(query.marketingConsent)) {
         fail("marketingConsent filter must be true or false.");
+    }
+
+    if (query.archived !== undefined && !["true", "false"].includes(query.archived)) {
+        fail("archived filter must be true or false.");
     }
 
     const integer = (key, fallback, maximum) => {
@@ -106,11 +112,12 @@ async function requireOwnedAdvisor(actor, advisorId) {
     }
 }
 
-async function requireUniqueEmail(advisorId, email, excludeId = null) {
+async function requireUniqueEmail(advisorId, email, excludeId = null, session) {
     const duplicate = await repository.findDuplicateContact(
         advisorId,
         email.trim().toLowerCase(),
-        excludeId
+        excludeId,
+        { session }
     );
 
     if (duplicate) {
@@ -129,12 +136,12 @@ function recordConsent(document, input, now, previouslyConsented = false) {
     }
 }
 
-async function findOwnedLead(id, advisorId) {
+async function findOwnedLead(id, advisorId, session) {
     if (!objectIdPattern.test(id ?? "")) {
         fail("Lead id must be a 24-character ObjectId.");
     }
 
-    const lead = await repository.findById(id.toLowerCase(), advisorId);
+    const lead = await repository.findById(id.toLowerCase(), advisorId, { session });
     if (!lead) fail("Lead not found.", 404, "NOT_FOUND");
     return lead;
 }
@@ -149,16 +156,32 @@ export async function createLead(input, actor) {
 
     await requireOwnedAdvisor(actor, advisorId);
     const now = new Date();
-    const document = new Lead({ ...input, advisorId, createdAt: now, updatedAt: now });
-    recordConsent(document, input, now);
+    const leadId = new mongoose.Types.ObjectId();
+    // Allocate identity and timestamp outside the transaction retry callback.
+    try {
+        return await runInTransaction(async session => {
+            const document = new Lead({ ...input, _id: leadId, advisorId, createdAt: now, updatedAt: now });
+            recordConsent(document, input, now);
 
-    const validationError = document.validateSync();
-    if (validationError) {
-        fail(Object.values(validationError.errors).map(item => item.message).join(" "));
+            const validationError = document.validateSync();
+            if (validationError) {
+                fail(Object.values(validationError.errors).map(item => item.message).join(" "));
+            }
+
+            await requireUniqueEmail(advisorId, document.email, null, session);
+            const created = await repository.create(document, { session });
+            await publishLeadEvent("LEAD_CREATED", created, actor.userId, now, session);
+            if (created.status === "CONSULTATION_REQUESTED") {
+                await publishLeadEvent("CONSULTATION_REQUESTED", created, actor.userId, now, session);
+            }
+            return created;
+        });
+    } catch (error) {
+        if (error?.code === 11000 && error?.keyPattern?.email) {
+            fail("A lead with this email already exists for this advisor.", 409, "DUPLICATE_LEAD");
+        }
+        throw error;
     }
-
-    await requireUniqueEmail(advisorId, document.email);
-    return repository.create(document);
 }
 
 export async function getLead(id, actor) {
@@ -170,34 +193,68 @@ export async function updateLead(id, input, actor) {
     const advisorId = assertAdvisor(actor);
     validateBody(input, true);
 
-    const existing = await findOwnedLead(id, advisorId);
-    if (input.advisorId !== undefined && input.advisorId.toLowerCase() !== advisorId) {
-        fail("A lead cannot be reassigned to another advisor.", 403, "FORBIDDEN");
-    }
-
-    if (input.status && input.status !== existing.status && lifecycle[existing.status] !== input.status) {
-        fail(`Invalid lifecycle transition from ${existing.status} to ${input.status}.`);
-    }
-
     const now = new Date();
-    const document = new Lead({ ...existing, ...input, advisorId, updatedAt: now });
-    recordConsent(document, input, now, existing.marketingConsent);
-    const validationError = document.validateSync();
-    if (validationError) {
-        fail(Object.values(validationError.errors).map(item => item.message).join(" "));
-    }
+    try {
+        return await runInTransaction(async session => {
+            const existing = await findOwnedLead(id, advisorId, session);
+            if (existing.archivedAt) fail("Archived leads cannot be modified.", 409, "LEAD_ARCHIVED");
+            if (input.advisorId !== undefined && input.advisorId.toLowerCase() !== advisorId) {
+                fail("A lead cannot be reassigned to another advisor.", 403, "FORBIDDEN");
+            }
 
-    await requireUniqueEmail(advisorId, document.email, existing._id);
-    const changes = {};
-    for (const key of editableFields) {
-        if (key !== "advisorId" && document[key] !== undefined) changes[key] = document[key];
-    }
-    changes.consentRecordedAt = document.consentRecordedAt;
-    changes.unsubscribedAt = document.unsubscribedAt;
+            if (input.status && input.status !== existing.status && lifecycle[existing.status] !== input.status) {
+                fail(`Invalid lifecycle transition from ${existing.status} to ${input.status}.`);
+            }
 
-    const updated = await repository.update(existing._id, advisorId, changes);
-    if (!updated) fail("Lead not found.", 404, "NOT_FOUND");
-    return updated;
+            const document = new Lead({ ...existing, ...input, advisorId, updatedAt: now });
+            recordConsent(document, input, now, existing.marketingConsent);
+            const validationError = document.validateSync();
+            if (validationError) {
+                fail(Object.values(validationError.errors).map(item => item.message).join(" "));
+            }
+
+            await requireUniqueEmail(advisorId, document.email, existing._id, session);
+            const changes = {};
+            for (const key of editableFields) {
+                if (key !== "advisorId" && document[key] !== undefined) changes[key] = document[key];
+            }
+            changes.consentRecordedAt = document.consentRecordedAt;
+            changes.unsubscribedAt = document.unsubscribedAt;
+
+            const updated = await repository.update(existing._id, advisorId, changes, { session });
+            if (!updated) fail("Lead not found.", 404, "NOT_FOUND");
+            if (updated.status !== existing.status) {
+                await publishLeadEvent("LEAD_STATUS_CHANGED", updated, actor.userId, now, session, existing.status);
+                if (updated.status === "CONSULTATION_REQUESTED") {
+                    await publishLeadEvent("CONSULTATION_REQUESTED", updated, actor.userId, now, session);
+                }
+            }
+            return updated;
+        });
+    } catch (error) {
+        if (error?.code === 11000 && error?.keyPattern?.email) {
+            fail("A lead with this email already exists for this advisor.", 409, "DUPLICATE_LEAD");
+        }
+        throw error;
+    }
+}
+
+// Proposed soft-removal policy; final acceptance requires instructor approval.
+export async function archiveLead(id, actor) {
+    const advisorId = assertAdvisor(actor);
+    const now = new Date();
+    return runInTransaction(async session => {
+        const existing = await findOwnedLead(id, advisorId, session);
+        if (existing.archivedAt) return existing;
+
+        const updated = await repository.update(existing._id, advisorId, {
+            archivedAt: now,
+            marketingConsent: false,
+            unsubscribedAt: existing.marketingConsent ? now : existing.unsubscribedAt
+        }, { session });
+        if (!updated) fail("Lead not found.", 404, "NOT_FOUND");
+        return updated;
+    });
 }
 
 export async function listLeads(query, actor) {
@@ -208,7 +265,7 @@ export async function listLeads(query, actor) {
         fail("You cannot access another advisor's leads.", 403, "FORBIDDEN");
     }
 
-    const filters = {};
+    const filters = { archivedAt: query.archived === "true" ? { $ne: null } : null };
     if (query.status) filters.status = query.status;
     if (query.source) filters.source = query.source;
     if (query.marketingConsent !== undefined) {
@@ -225,7 +282,7 @@ export async function listLeads(query, actor) {
 
 export async function findLeadForDelivery(leadId, advisorId) {
     if (!mongoose.isValidObjectId(leadId) || !mongoose.isValidObjectId(advisorId)) return null;
-    return repository.findById(leadId, advisorId);
+    return repository.findById(leadId, advisorId, { activeOnly: true });
 }
 
 export async function findMarketingEligibleLeads(advisorId, filters = {}) {

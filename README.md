@@ -567,8 +567,24 @@ Model definitions are under `backend/src/modules/*/models/`. References are vali
 
 ### 10.1 Background Workers and Transactional Outbox
 
-The backend initializes Automation and Outbox workers after
-connecting to MongoDB and initializing the required indexes.
+The backend initializes Automation and Outbox workers and
+starts the Campaign scheduler and Delivery worker after
+connecting to MongoDB.
+
+Each background worker can be configured through the shared
+environment configuration.
+
+During shutdown, the server stops accepting HTTP connections,
+stops background polling, and waits for active HTTP requests
+and worker operations before disconnecting MongoDB.
+
+The application shutdown timeout defaults to 60000 milliseconds.
+
+Docker Compose provides a 70-second backend stop grace period.
+
+Campaign activation and Delivery processing continue to use
+their respective feature-owned validation, authorization,
+atomic processing and transactional event publication logic.
 
 Business modules publish durable events through the shared
 transactional outbox using the same MongoDB session as the
@@ -587,6 +603,11 @@ associated business change.
 | OUTBOX_RETRY_MAX_MS | 300000 | Maximum retry delay |
 | OUTBOX_LEASE_MS | 60000 | Event claim lease duration |
 | SHUTDOWN_TIMEOUT_MS | 60000 | Backend shutdown deadline |
+| CAMPAIGN_SCHEDULER_ENABLED | true | Enable scheduled campaign activation |
+| CAMPAIGN_SCHEDULER_INTERVAL_MS | 5000 | Campaign scheduler polling interval |
+| DELIVERY_WORKER_ENABLED | true | Enable scheduled delivery processing |
+| DELIVERY_WORKER_INTERVAL_MS | 30000 | Delivery worker polling interval |
+| DELIVERY_WORKER_BATCH_SIZE | 20 | Maximum delivery jobs per processing pass |
 
 All interval and duration settings are measured in
 milliseconds.
@@ -929,6 +950,74 @@ Confirm `docker compose ps -a` shows four healthy services. Check replica set re
 | Frontend and production deployment | Phase III work |
 
 The team reported a successful complete Postman run using the corrected V3 collection after configuring the Administrator. The latest supplied source contains the complete collection and automated suites. No fresh Node test execution or independent final all-pass export is included in this README revision; record actual final run totals from the execution environment rather than treating historical Phase I results as Phase II evidence.
+
+### Phase III Member 1 Postman Validation
+
+The Member 1 Phase III Postman collection is located at:
+
+postman/FinMarket-Enterprise_PhaseIII_M1.postman_collection.json
+
+Import the collection into Postman and configure a local
+development environment with:
+
+- baseUrl
+- adminEmail
+- adminPassword
+- password
+- newPassword
+
+The collection generates unique synthetic test accounts
+and captures authentication tokens automatically.
+
+Run all folders sequentially against the development
+application.
+
+The collection validates Identity, account security,
+Advisor profiles, invitations, relationship history,
+administration, JWT invalidation and shared authentication
+with Automation and Analytics.
+
+Actual business publisher integration and final
+five-member acceptance are validated separately.
+
+Do not commit populated credentials, JWTs or private
+Postman environment exports.
+
+Member 1 validation evidence is maintained in:
+
+docs/phaseIII/evidence/m1/
+
+## Phase III Integration Validation
+
+The application combines the Identity, Lead Management,
+Campaign, Delivery, Automation and Analytics modules
+within a single Next.js frontend and Express backend.
+
+The shared server manages the Campaign scheduler,
+Delivery worker, Automation worker and transactional
+Outbox worker lifecycle.
+
+MongoDB is used for persistent application records and
+transactional business event publication.
+
+Member 1 integration validation includes shared
+authentication, authorization, worker lifecycle,
+gateway connectivity, regression testing and persistence.
+
+Validation documentation:
+
+docs/phaseIII/FINAL_INTEGRATION_VALIDATION.md
+
+Member 1 test evidence:
+
+docs/phaseIII/evidence/m1/
+
+### Deployment Status
+
+The application supports local operation through Docker
+Compose.
+
+Production deployment has not been performed.
 
 ## 15. ChatGPT Use Acknowledgement
 

@@ -1,0 +1,14 @@
+backend-1  | Identity indexes initialized.
+backend-1  | Automation collections initialized.
+backend-1  | Automation worker started.
+backend-1  | Outbox worker started.
+backend-1  | Campaign scheduler started.
+backend-1  | Delivery worker started.
+backend-1  | FinMarket-Enterprise backend running on port 3001
+backend-1  | Identity indexes initialized.
+backend-1  | Automation collections initialized.
+backend-1  | Automation worker started.
+backend-1  | Outbox worker started.
+backend-1  | Campaign scheduler started.
+backend-1  | Delivery worker started.
+backend-1  | FinMarket-Enterprise backend running on port 3001

@@ -1,10 +1,15 @@
+import { runInTransaction } from "../../../utils/runInTransaction.js";
 import * as deliveryRepo from "../repositories/deliveryRepository.js";
-import { getDeliveryContracts } from "../contracts/deliveryContracts.js";
+import {
+    getDeliveryContracts,
+    buildDeliveryEventEnvelope
+} from "../contracts/deliveryContracts.js";
 import {
     DELIVERY_EVENTS,
     assertValidObjectId,
     validateQueuePayload,
     authorizeCampaignAccess,
+    recheckCreatorAssignmentIfSpecialist,
     validateCampaignEligibility,
     validateRecipientConsentAndEligibility,
     validateDeliveryModelDocument
@@ -45,6 +50,85 @@ const requireAuthContext = (auth) => {
     }
 };
 
+export const sanitizeDeliveryForRole = (job, role) => {
+    if (!job) return null;
+
+    const recipientSummary =
+        job.channel === "FACEBOOK"
+            ? "Configured Facebook Page"
+            : role === "ADVISOR" && job.recipientEmail
+              ? job.recipientEmail
+              : job.leadId
+                ? "Authorized campaign lead"
+                : "Unavailable";
+
+    if (role === "ADVISOR") {
+        return {
+            ...job,
+            recipientSummary
+        };
+    }
+
+    // Never expose raw private lead email addresses to Marketing Specialists or Admins.
+    return {
+        ...job,
+        recipientEmail: null,
+        recipientSummary
+    };
+};
+
+const resolveOwnerUserId = async (deliveryJob, contracts, session) => {
+    if (typeof contracts.findAdvisorUserId === "function") {
+        const advisorUserId = await contracts.findAdvisorUserId(
+            deliveryJob.advisorId,
+            { session }
+        );
+        if (advisorUserId) {
+            return advisorUserId;
+        }
+    }
+
+    return String(deliveryJob.advisorId);
+};
+
+const commitDeliveryWithOutboxEvent = async ({
+    eventType,
+    contracts,
+    extra = {},
+    mutate
+}) => {
+    const { job, event } = await runInTransaction(async (session) => {
+        const updatedJob = await mutate(session);
+
+        if (!updatedJob) {
+            return { job: null, event: null };
+        }
+
+        const ownerUserId = await resolveOwnerUserId(
+            updatedJob,
+            contracts,
+            session
+        );
+        const envelope = buildDeliveryEventEnvelope(eventType, updatedJob, {
+            ownerUserId,
+            extra
+        });
+
+        await contracts.enqueueOutboxEvent(envelope, { session });
+
+        return { job: updatedJob, event: envelope };
+    });
+
+    if (job && event) {
+        await contracts.emitDeliveryEvent(eventType, job, extra, {
+            ownerUserId: event.ownerId,
+            event
+        });
+    }
+
+    return job;
+};
+
 const buildValidatedJobPayload = async ({
     deliveryData,
     campaign,
@@ -78,7 +162,9 @@ const buildValidatedJobPayload = async ({
         scheduledAt: deliveryData.scheduledAt
             ? new Date(deliveryData.scheduledAt)
             : null,
-        idempotencyKey: deliveryData.idempotencyKey ?? null,
+        idempotencyKey: deliveryData.idempotencyKey
+            ? String(deliveryData.idempotencyKey).trim()
+            : null,
         provider: providerName,
         simulated: providerName ? providerName.startsWith("MOCK_") : true
     };
@@ -129,6 +215,10 @@ const executeDeliveryJob = async (job, options = {}) => {
         );
     }
 
+    if (!options.skipCreatorRecheck) {
+        await recheckCreatorAssignmentIfSpecialist(job, campaign, contracts);
+    }
+
     validateCampaignEligibility(campaign, job.channel);
 
     await validateRecipientConsentAndEligibility({
@@ -159,61 +249,68 @@ const executeDeliveryJob = async (job, options = {}) => {
             );
         }
 
+        let result;
         try {
-            const result = await dispatchToProvider(claimedJob, {
+            result = await dispatchToProvider(claimedJob, {
                 ...options,
                 providerOverride: providerName
             });
+        } catch (error) {
+            result = {
+                success: false,
+                provider: providerName,
+                simulated: providerName
+                    ? providerName.startsWith("MOCK_")
+                    : true,
+                providerMessageId: null,
+                outcomeUncertain: error?.outcomeUncertain !== false,
+                errorMessage: "Delivery provider execution failed unexpectedly."
+            };
+        }
 
-            if (result.success) {
-                const sentJob = await deliveryRepo.recordProviderSuccess(
-                    claimedJob._id,
-                    result
-                );
-
-                await contracts.emitDeliveryEvent(DELIVERY_EVENTS.SENT, sentJob, {
-                    providerMessageId: sentJob?.providerMessageId ?? null
-                });
-
-                return sentJob;
-            }
-
-            const failedJob = await deliveryRepo.recordProviderFailure(
-                claimedJob._id,
-                result
-            );
-
-            await contracts.emitDeliveryEvent(DELIVERY_EVENTS.FAILED, failedJob, {
-                errorMessage: failedJob?.errorMessage ?? null
+        if (result?.success) {
+            const sentJob = await commitDeliveryWithOutboxEvent({
+                eventType: DELIVERY_EVENTS.SENT,
+                contracts,
+                mutate: (session) =>
+                    deliveryRepo.recordProviderSuccess(
+                        claimedJob._id,
+                        result,
+                        { session }
+                    )
             });
 
-            return failedJob;
-        } catch {
-            const failedJob = await deliveryRepo.recordProviderFailure(
-                claimedJob._id,
-                {
-                    provider: providerName,
-                    simulated: providerName
-                        ? providerName.startsWith("MOCK_")
-                        : true,
-                    errorMessage: "Delivery provider execution failed unexpectedly."
-                }
-            );
-
-            if (!failedJob) {
+            if (!sentJob) {
                 throw new AppError(
-                    "Delivery job could not be updated.",
+                    "Delivery job could not be marked as sent.",
                     500,
                     "DELIVERY_UPDATE_FAILED"
                 );
             }
 
-            await contracts.emitDeliveryEvent(DELIVERY_EVENTS.FAILED, failedJob, {
-                errorMessage: failedJob.errorMessage
-            });
-
-            return failedJob;
+            return sentJob;
         }
+
+        const failedJob = await commitDeliveryWithOutboxEvent({
+            eventType: DELIVERY_EVENTS.FAILED,
+            contracts,
+            mutate: (session) =>
+                deliveryRepo.recordProviderFailure(
+                    claimedJob._id,
+                    result,
+                    { session }
+                )
+        });
+
+        if (!failedJob) {
+            throw new AppError(
+                "Delivery job could not be updated.",
+                500,
+                "DELIVERY_UPDATE_FAILED"
+            );
+        }
+
+        return failedJob;
     } finally {
         release();
     }
@@ -250,11 +347,13 @@ export const queueDelivery = async (deliveryData, auth, options = {}) => {
         env: options.env
     });
 
-    const job = await deliveryRepo.createDeliveryJob(payload);
+    const job = await commitDeliveryWithOutboxEvent({
+        eventType: DELIVERY_EVENTS.QUEUED,
+        contracts,
+        mutate: (session) => deliveryRepo.createDeliveryJob(payload, { session })
+    });
 
-    await contracts.emitDeliveryEvent(DELIVERY_EVENTS.QUEUED, job);
-
-    return job;
+    return sanitizeDeliveryForRole(job, auth.role);
 };
 
 export const queueDeliveryForAutomation = async (
@@ -262,6 +361,32 @@ export const queueDeliveryForAutomation = async (
     options = {}
 ) => {
     validateQueuePayload(deliveryData);
+
+    const idempotencyKey = deliveryData.idempotencyKey
+        ? String(deliveryData.idempotencyKey).trim()
+        : null;
+
+    if (idempotencyKey) {
+        const existing =
+            await deliveryRepo.findDeliveryJobByIdempotencyKey(idempotencyKey);
+
+        if (existing) {
+            if (
+                String(existing.campaignId) !== String(deliveryData.campaignId) ||
+                existing.channel !== deliveryData.channel ||
+                (deliveryData.advisorId &&
+                    String(existing.advisorId) !== String(deliveryData.advisorId))
+            ) {
+                throw new AppError(
+                    "A delivery job with this idempotencyKey already exists for a different target.",
+                    409,
+                    "DUPLICATE_DELIVERY"
+                );
+            }
+
+            return existing;
+        }
+    }
 
     const contracts = options.contracts ?? getDeliveryContracts();
     const campaign = await contracts.findCampaignById(
@@ -296,13 +421,28 @@ export const queueDeliveryForAutomation = async (
         env: options.env
     });
 
-    const job = await deliveryRepo.createDeliveryJob(payload);
-
-    await contracts.emitDeliveryEvent(DELIVERY_EVENTS.QUEUED, job, {
-        source: "AUTOMATION"
-    });
-
-    return job;
+    try {
+        return await commitDeliveryWithOutboxEvent({
+            eventType: DELIVERY_EVENTS.QUEUED,
+            contracts,
+            extra: { source: "AUTOMATION" },
+            mutate: (session) =>
+                deliveryRepo.createDeliveryJob(payload, { session })
+        });
+    } catch (error) {
+        if (idempotencyKey && error?.code === "DUPLICATE_DELIVERY") {
+            const existing =
+                await deliveryRepo.findDeliveryJobByIdempotencyKey(idempotencyKey);
+            if (
+                existing &&
+                String(existing.campaignId) === String(deliveryData.campaignId) &&
+                existing.channel === deliveryData.channel
+            ) {
+                return existing;
+            }
+        }
+        throw error;
+    }
 };
 
 export const processDelivery = async (jobId, auth, options = {}) => {
@@ -327,11 +467,14 @@ export const processDelivery = async (jobId, auth, options = {}) => {
 
     await authorizeCampaignAccess(auth, campaign, contracts);
 
-    return executeDeliveryJob(job, {
+    const processed = await executeDeliveryJob(job, {
         ...options,
         contracts,
-        preloadedCampaign: campaign
+        preloadedCampaign: campaign,
+        skipCreatorRecheck: true
     });
+
+    return sanitizeDeliveryForRole(processed, auth.role);
 };
 
 export const processDeliveryInternal = async (jobId, options = {}) => {
@@ -380,6 +523,14 @@ export const retryDelivery = async (jobId, auth, options = {}) => {
         );
     }
 
+    if (job.outcomeUncertain || job.providerMessageId) {
+        throw new AppError(
+            "This delivery has an uncertain provider outcome and cannot be retried to avoid duplicate sends.",
+            409,
+            "UNCERTAIN_PROVIDER_OUTCOME"
+        );
+    }
+
     const maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRY_ATTEMPTS;
     if ((job.attempts ?? 0) >= maxRetries) {
         throw new AppError(
@@ -399,7 +550,7 @@ export const retryDelivery = async (jobId, auth, options = {}) => {
         );
     }
 
-    return retried;
+    return sanitizeDeliveryForRole(retried, auth.role);
 };
 
 export const getDeliveryById = async (jobId, auth, options = {}) => {
@@ -418,7 +569,7 @@ export const getDeliveryById = async (jobId, auth, options = {}) => {
     }
 
     if (auth.role === "ADMIN") {
-        return job;
+        return sanitizeDeliveryForRole(job, auth.role);
     }
 
     const campaign = await contracts.findCampaignById(
@@ -428,7 +579,7 @@ export const getDeliveryById = async (jobId, auth, options = {}) => {
 
     await authorizeCampaignAccess(auth, campaign, contracts);
 
-    return job;
+    return sanitizeDeliveryForRole(job, auth.role);
 };
 
 export const getDeliveryHistory = async (filters = {}, auth, options = {}) => {
@@ -496,8 +647,15 @@ export const getDeliveryHistory = async (filters = {}, auth, options = {}) => {
         );
     }
 
-    return deliveryRepo.listDeliveryJobs(scopedFilters, {
+    const result = await deliveryRepo.listDeliveryJobs(scopedFilters, {
         page: filters.page,
         limit: filters.limit
     });
+
+    return {
+        ...result,
+        items: result.items.map((item) =>
+            sanitizeDeliveryForRole(item, auth.role)
+        )
+    };
 };

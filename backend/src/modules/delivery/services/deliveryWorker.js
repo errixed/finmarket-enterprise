@@ -2,10 +2,24 @@ import * as deliveryRepo from "../repositories/deliveryRepository.js";
 import { processDeliveryInternal } from "./deliveryService.js";
 
 let workerTimer = null;
-let isBatchRunning = false;
+let activeBatchPromise = null;
+let stopping = false;
+let shutdownPromise = null;
 
 export const processDueDeliveries = async (options = {}) => {
-    if (isBatchRunning) {
+    if (stopping && !options.allowWhileStopping) {
+        return {
+            checked: 0,
+            processed: 0,
+            failed: 0,
+            skipped: 0,
+            results: [],
+            alreadyRunning: false,
+            stopping: true
+        };
+    }
+
+    if (activeBatchPromise) {
         return {
             checked: 0,
             processed: 0,
@@ -16,9 +30,7 @@ export const processDueDeliveries = async (options = {}) => {
         };
     }
 
-    isBatchRunning = true;
-
-    try {
+    const runBatch = async () => {
         const now = options.now ? new Date(options.now) : new Date();
         const limit = options.limit ?? 20;
         const dueJobs = await deliveryRepo.findDueScheduledDeliveries(now, limit);
@@ -29,6 +41,10 @@ export const processDueDeliveries = async (options = {}) => {
         const results = [];
 
         for (const job of dueJobs) {
+            if (stopping) {
+                break;
+            }
+
             try {
                 const updated = await processDeliveryInternal(job._id, {
                     ...options,
@@ -63,15 +79,37 @@ export const processDueDeliveries = async (options = {}) => {
             results,
             alreadyRunning: false
         };
+    };
+
+    activeBatchPromise = runBatch();
+
+    try {
+        return await activeBatchPromise;
     } finally {
-        isBatchRunning = false;
+        activeBatchPromise = null;
     }
 };
 
 export const startDeliveryWorker = (options = {}) => {
+    if (shutdownPromise) {
+        throw new Error("The Delivery worker is shutting down.");
+    }
+
     if (workerTimer) {
         return workerTimer;
     }
+
+    const enabled =
+        options.enabled ??
+        String(process.env.DELIVERY_WORKER_ENABLED ?? "true")
+            .trim()
+            .toLowerCase() !== "false";
+
+    if (!enabled) {
+        return null;
+    }
+
+    stopping = false;
 
     const intervalMs = Number.parseInt(
         options.intervalMs ?? process.env.DELIVERY_WORKER_INTERVAL_MS ?? 30_000,
@@ -84,6 +122,7 @@ export const startDeliveryWorker = (options = {}) => {
             : 30_000;
 
     workerTimer = setInterval(() => {
+        if (stopping) return;
         processDueDeliveries(options).catch(() => {
             // Keep polling loop resilient to transient DB/provider issues.
         });
@@ -94,11 +133,30 @@ export const startDeliveryWorker = (options = {}) => {
     return workerTimer;
 };
 
-export const stopDeliveryWorker = () => {
+export const stopDeliveryWorker = async () => {
+    if (shutdownPromise) {
+        return shutdownPromise;
+    }
+
+    stopping = true;
+
     if (workerTimer) {
         clearInterval(workerTimer);
         workerTimer = null;
     }
+
+    const inFlight = activeBatchPromise;
+
+    shutdownPromise = Promise.resolve(inFlight)
+        .catch(() => {
+            // In-flight errors are isolated during graceful drain.
+        })
+        .finally(() => {
+            stopping = false;
+            shutdownPromise = null;
+        });
+
+    return shutdownPromise;
 };
 
 export const isDeliveryWorkerRunning = () => Boolean(workerTimer);

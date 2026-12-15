@@ -1,0 +1,509 @@
+{
+  "info": {
+    "name": "FinMarket-Enterprise Phase III - M4 Delivery",
+    "description": "Phase III Delivery API verification: Email & Facebook mock/real delivery, M3 scoped recipient contract, transactional outbox flows, specialist scoping & PII redaction, and Admin read-only enforcement. All variables use placeholders; populate locally in Postman environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "advisorToken", "value": "REPLACE_WITH_ADVISOR_JWT" },
+    { "key": "specialistToken", "value": "REPLACE_WITH_ASSIGNED_SPECIALIST_JWT" },
+    { "key": "unassignedSpecialistToken", "value": "REPLACE_WITH_UNASSIGNED_SPECIALIST_JWT" },
+    { "key": "adminToken", "value": "REPLACE_WITH_ADMIN_JWT" },
+    { "key": "emailCampaignId", "value": "REPLACE_WITH_ACTIVE_EMAIL_CAMPAIGN_ID" },
+    { "key": "facebookCampaignId", "value": "REPLACE_WITH_ACTIVE_FACEBOOK_CAMPAIGN_ID" },
+    { "key": "draftCampaignId", "value": "REPLACE_WITH_DRAFT_CAMPAIGN_ID" },
+    { "key": "consentingLeadId", "value": "REPLACE_WITH_CONSENTING_LEAD_ID" },
+    { "key": "nonConsentLeadId", "value": "REPLACE_WITH_NON_CONSENT_LEAD_ID" },
+    { "key": "deliveryJobId", "value": "" },
+    { "key": "specialistJobId", "value": "" },
+    { "key": "futureDeliveryJobId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 - Auth & Security",
+      "item": [
+        {
+          "name": "01.1 Missing JWT Rejected (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/deliveries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 401 without JWT', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.2 Invalid JWT Rejected (401)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer invalid.jwt.token" }],
+            "url": "{{baseUrl}}/deliveries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 401 for invalid JWT', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - M3 Scoped Recipient Contract",
+      "item": [
+        {
+          "name": "02.1 List Eligible Recipients for Active Email Campaign (Advisor, 200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{advisorToken}}" }],
+            "url": "{{baseUrl}}/campaigns/{{emailCampaignId}}/recipients"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns minimal leadId array', () => pm.expect(body.data.recipients).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.2 List Eligible Recipients for Assigned Campaign (Specialist, 200, no PII)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{specialistToken}}" }],
+            "url": "{{baseUrl}}/campaigns/{{emailCampaignId}}/recipients"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "const recipients = pm.response.json().data.recipients || [];",
+                  "pm.test('No email leaked in scoped recipient contract', () => {",
+                  "  recipients.forEach(r => pm.expect(r.email).to.be.undefined);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Advisor Email & Facebook Delivery",
+      "item": [
+        {
+          "name": "03.1 Queue Email Delivery (Advisor, 201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{advisorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{emailCampaignId}}\",\n  \"leadId\": \"{{consentingLeadId}}\",\n  \"channel\": \"EMAIL\",\n  \"content\": {\n    \"subject\": \"Phase III Quarterly Update\",\n    \"body\": \"Hello, here is your authorized retirement planning update.\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/deliveries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 201', () => pm.response.to.have.status(201));",
+                  "const job = pm.response.json().data;",
+                  "pm.collectionVariables.set('deliveryJobId', job._id);",
+                  "pm.test('Status is PENDING', () => pm.expect(job.deliveryStatus).to.eql('PENDING'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.2 Process Email Delivery (Advisor, 200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{advisorToken}}" }],
+            "url": "{{baseUrl}}/deliveries/{{deliveryJobId}}/process"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is SENT', () => pm.expect(pm.response.json().data.deliveryStatus).to.eql('SENT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.3 Replay Already SENT Job Rejected (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{advisorToken}}" }],
+            "url": "{{baseUrl}}/deliveries/{{deliveryJobId}}/process"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 409 on replay', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.4 Reject Lead Without Consent (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{advisorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{emailCampaignId}}\",\n  \"leadId\": \"{{nonConsentLeadId}}\",\n  \"channel\": \"EMAIL\",\n  \"content\": {\n    \"subject\": \"Unauthorized\",\n    \"body\": \"Should be rejected for missing consent.\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/deliveries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 403 for missing consent', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.5 Reject Non-Active Draft Campaign (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{advisorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{draftCampaignId}}\",\n  \"channel\": \"FACEBOOK\",\n  \"content\": { \"body\": \"Cannot queue against draft campaign.\" }\n}"
+            },
+            "url": "{{baseUrl}}/deliveries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400 for non-active campaign', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Specialist Delivery & Privacy",
+      "item": [
+        {
+          "name": "04.1 Assigned Specialist Queues Email Delivery (201, recipientEmail hidden)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{specialistToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{emailCampaignId}}\",\n  \"leadId\": \"{{consentingLeadId}}\",\n  \"channel\": \"EMAIL\",\n  \"content\": {\n    \"subject\": \"Specialist Outreach\",\n    \"body\": \"Prepared by assigned marketing specialist.\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/deliveries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 201', () => pm.response.to.have.status(201));",
+                  "const job = pm.response.json().data;",
+                  "pm.collectionVariables.set('specialistJobId', job._id);",
+                  "pm.test('Raw email hidden from specialist', () => pm.expect(job.recipientEmail).to.be.null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.2 Assigned Specialist Processes Delivery (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{specialistToken}}" }],
+            "url": "{{baseUrl}}/deliveries/{{specialistJobId}}/process"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status is SENT', () => pm.expect(pm.response.json().data.deliveryStatus).to.eql('SENT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.3 Unassigned Specialist Rejected (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{unassignedSpecialistToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{facebookCampaignId}}\",\n  \"channel\": \"FACEBOOK\",\n  \"content\": { \"body\": \"Unassigned specialist attempt\" }\n}"
+            },
+            "url": "{{baseUrl}}/deliveries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 403 for unassigned specialist', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Scheduling & History",
+      "item": [
+        {
+          "name": "05.1 Queue Future Facebook Delivery (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{advisorToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{facebookCampaignId}}\",\n  \"channel\": \"FACEBOOK\",\n  \"scheduledAt\": \"2099-01-01T12:00:00.000Z\",\n  \"content\": { \"body\": \"Scheduled future Facebook announcement.\" }\n}"
+            },
+            "url": "{{baseUrl}}/deliveries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('futureDeliveryJobId', pm.response.json().data._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.2 Early Processing Blocked (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{advisorToken}}" }],
+            "url": "{{baseUrl}}/deliveries/{{futureDeliveryJobId}}/process"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 409 before scheduledAt', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.3 Delivery History with Status Counts & Provider Info (Advisor, 200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{advisorToken}}" }],
+            "url": "{{baseUrl}}/deliveries?page=1&limit=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Includes statusCounts and providerStatus', () => {",
+                  "  pm.expect(body.statusCounts).to.be.an('object');",
+                  "  pm.expect(body.providerStatus.email.mode).to.be.oneOf(['MOCK', 'REAL']);",
+                  "  pm.expect(body.providerStatus.facebook.mode).to.be.oneOf(['MOCK', 'REAL']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Admin Read-Only Enforcement",
+      "item": [
+        {
+          "name": "06.1 Admin Read Delivery History (200, no raw emails)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/deliveries?page=1&limit=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "const items = pm.response.json().data || [];",
+                  "pm.test('No raw lead email exposed to Admin', () => {",
+                  "  items.forEach(item => pm.expect(item.recipientEmail).to.be.null);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.2 Admin Read Delivery Details (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/deliveries/{{deliveryJobId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('No raw email on details', () => pm.expect(pm.response.json().data.recipientEmail).to.be.null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.3 Admin Queue Mutation Rejected (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"campaignId\": \"{{facebookCampaignId}}\",\n  \"channel\": \"FACEBOOK\",\n  \"content\": { \"body\": \"Admin mutation must fail.\" }\n}"
+            },
+            "url": "{{baseUrl}}/deliveries"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 403 for Admin POST', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.4 Admin Process Mutation Rejected (403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/deliveries/{{deliveryJobId}}/process"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 403 for Admin process', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06.5 Admin Retry Mutation Rejected (403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/deliveries/{{deliveryJobId}}/retry"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 403 for Admin retry', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
