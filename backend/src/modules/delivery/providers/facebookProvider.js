@@ -19,6 +19,7 @@ export const sendFacebookDelivery = async (job, options = {}) => {
             provider: "META_FACEBOOK",
             simulated: false,
             providerMessageId: null,
+            outcomeUncertain: false,
             errorMessage: "Facebook provider only supports FACEBOOK deliveries."
         };
     }
@@ -30,6 +31,7 @@ export const sendFacebookDelivery = async (job, options = {}) => {
             provider: "META_FACEBOOK",
             simulated: false,
             providerMessageId: null,
+            outcomeUncertain: false,
             errorMessage: "Post content body is required for Facebook publishing."
         };
     }
@@ -47,6 +49,7 @@ export const sendFacebookDelivery = async (job, options = {}) => {
             provider: "META_FACEBOOK",
             simulated: false,
             providerMessageId: null,
+            outcomeUncertain: false,
             errorMessage: "Facebook Page publishing credentials are not configured."
         };
     }
@@ -72,12 +75,15 @@ export const sendFacebookDelivery = async (job, options = {}) => {
             const rawError =
                 data?.error?.message ||
                 `Meta Graph API responded with status ${response.status}.`;
+            const definiteClientReject =
+                response.status >= 400 && response.status < 500;
 
             return {
                 success: false,
                 provider: "META_FACEBOOK",
                 simulated: false,
                 providerMessageId: null,
+                outcomeUncertain: !definiteClientReject,
                 errorMessage: sanitizeErrorMessage(rawError, [accessToken])
             };
         }
@@ -87,6 +93,7 @@ export const sendFacebookDelivery = async (job, options = {}) => {
             provider: "META_FACEBOOK",
             simulated: false,
             providerMessageId: String(data.id),
+            outcomeUncertain: false,
             errorMessage: null
         };
     } catch (error) {
@@ -95,6 +102,7 @@ export const sendFacebookDelivery = async (job, options = {}) => {
             provider: "META_FACEBOOK",
             simulated: false,
             providerMessageId: null,
+            outcomeUncertain: error?.outcomeUncertain !== false,
             errorMessage: sanitizeErrorMessage(error?.message, [accessToken])
         };
     }

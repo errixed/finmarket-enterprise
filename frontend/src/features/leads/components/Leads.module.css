@@ -1,0 +1,22 @@
+.stack { display: grid; gap: 20px; min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); align-items: end; gap: 16px; }
+.formGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.notes { margin-top: 16px; }
+.checkbox { display:flex; align-items: center; gap: 10px; line-height: 1.5; }
+.checkbox input { width: 18px; height: 18px; accent-color: #2563eb; }
+.link { color: #2563eb; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.link:focus-visible { outline: 2px solid #2563eb; outline-offset: 4px; }
+.details { display:grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 20px; margin: 0; }
+.details dt { color: #64748b; font-size: .875rem; margin-bottom: 6px; }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+.pipeline { display:grid; grid-template-columns:repeat(4,minmax(215px,1fr)); gap: 16px; overflow-x: auto; align-items: start; padding-bottom: 8px; }
+.column { display:grid; gap: 12px; min-width: 0; }
+.pipelineCard { display: grid; gap: 10px; overflow-wrap: anywhere; }
+.pipelineCard p { margin: 0; color: #64748b; font-size: .875rem; }
+.count { font-size: .875rem; color: #64748b; }
+.notesText { white-space: pre-wrap; overflow-wrap:anywhere; }
+.muted { color: #64748b; }
+@media (max-width: 640px) { .formGrid {grid-template-columns: 1fr;} .pipeline {grid-template-columns: repeat(4,minmax(240px,1fr));} }
+.noWrap { white-space: nowrap; }
+.tableFooter { padding: 14px 16px; }

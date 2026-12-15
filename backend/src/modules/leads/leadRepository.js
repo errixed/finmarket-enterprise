@@ -5,15 +5,16 @@ const toPlainObject = record => record?.toObject
     : record;
 
 export default {
-    async create(record) {
-        const created = await Lead.create(record);
+    async create(record, { session } = {}) {
+        const created = await record.save({ session });
         return toPlainObject(created);
     },
 
-    async findById(id, advisorId = undefined) {
+    async findById(id, advisorId = undefined, { session, activeOnly = false } = {}) {
         const filter = { _id: id };
         if (advisorId !== undefined) filter.advisorId = advisorId;
-        return Lead.findOne(filter).lean().exec();
+        if (activeOnly) filter.archivedAt = null;
+        return Lead.findOne(filter).session(session ?? null).lean().exec();
     },
 
     async findByAdvisor(advisorId, filters, { page, limit }) {
@@ -39,20 +40,21 @@ export default {
         };
     },
 
-    async findDuplicateContact(advisorId, email, excludeId = null) {
+    async findDuplicateContact(advisorId, email, excludeId = null, { session } = {}) {
         const filter = { advisorId, email };
         if (excludeId) filter._id = { $ne: excludeId };
-        return Lead.exists(filter).exec();
+        return Lead.exists(filter).session(session ?? null).exec();
     },
 
-    async update(id, advisorId, changes) {
+    async update(id, advisorId, changes, { session } = {}) {
         return Lead.findOneAndUpdate(
-            { _id: id, advisorId },
+            { _id: id, advisorId, archivedAt: null },
             { $set: changes },
             {
                 returnDocument: "after",
                 runValidators: true,
-                context: "query"
+                context: "query",
+                session
             }
         ).lean().exec();
     },
@@ -61,6 +63,7 @@ export default {
         return Lead.find({
             ...filters,
             advisorId,
+            archivedAt: null,
             marketingConsent: true,
             unsubscribedAt: null
         }).select("_id advisorId name email interest status marketingConsent consentRecordedAt unsubscribedAt source").lean().exec();

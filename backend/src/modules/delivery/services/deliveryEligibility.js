@@ -169,6 +169,51 @@ export const authorizeCampaignAccess = async (auth, campaign, contracts) => {
     );
 };
 
+export const recheckCreatorAssignmentIfSpecialist = async (
+    job,
+    campaign,
+    contracts
+) => {
+    if (!job?.createdByUserId || typeof contracts.findUserById !== "function") {
+        return true;
+    }
+
+    const creator = await contracts.findUserById(job.createdByUserId);
+    if (!creator) {
+        return true;
+    }
+
+    if (creator.role === "MARKETING_SPECIALIST") {
+        const hasRelationship = await contracts.hasAcceptedAssignment(
+            String(campaign.advisorId),
+            String(creator._id)
+        );
+
+        if (!hasRelationship) {
+            throw new AppError(
+                "Specialist relationship is no longer accepted for this scheduled delivery.",
+                403,
+                "ASSIGNMENT_REQUIRED"
+            );
+        }
+
+        const isAssigned = await contracts.isSpecialistAssignedToCampaign(
+            campaign,
+            String(creator._id)
+        );
+
+        if (!isAssigned) {
+            throw new AppError(
+                "Specialist is no longer assigned to this campaign.",
+                403,
+                "CAMPAIGN_ASSIGNMENT_REQUIRED"
+            );
+        }
+    }
+
+    return true;
+};
+
 export const validateCampaignEligibility = (campaign, channel) => {
     if (!campaign) {
         throw new AppError(
@@ -233,7 +278,20 @@ export const validateRecipientConsentAndEligibility = async ({
         );
     }
 
-    // 3 & 4. Explicit marketing consent and not unsubscribed
+    // 3. Exclude archived leads defensively
+    if (
+        lead.isArchived === true ||
+        lead.archivedAt != null ||
+        String(lead.status ?? "").toUpperCase() === "ARCHIVED"
+    ) {
+        throw new AppError(
+            "Archived leads cannot receive marketing deliveries.",
+            403,
+            "LEAD_ARCHIVED"
+        );
+    }
+
+    // 4. Explicit marketing consent and not unsubscribed
     if (lead.marketingConsent !== true || lead.unsubscribedAt != null) {
         throw new AppError(
             "The lead has not consented to marketing or has unsubscribed.",

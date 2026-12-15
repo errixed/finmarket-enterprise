@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import DeliveryJob from "../models/DeliveryJob.js";
+import DeliveryJob, { DELIVERY_STATUSES } from "../models/DeliveryJob.js";
 import AppError from "../../../utils/AppError.js";
 
 const { Types } = mongoose;
@@ -13,6 +13,7 @@ const UPDATABLE_FIELDS = new Set([
     "provider",
     "providerMessageId",
     "errorMessage",
+    "outcomeUncertain",
     "simulated"
 ]);
 
@@ -51,7 +52,8 @@ const serializeDeliveryJob = (doc) => {
         advisorId: raw.advisorId ? String(raw.advisorId) : null,
         campaignId: raw.campaignId ? String(raw.campaignId) : null,
         leadId: raw.leadId ? String(raw.leadId) : null,
-        createdByUserId: raw.createdByUserId ? String(raw.createdByUserId) : null
+        createdByUserId: raw.createdByUserId ? String(raw.createdByUserId) : null,
+        outcomeUncertain: Boolean(raw.outcomeUncertain)
     };
 };
 
@@ -120,7 +122,7 @@ const buildFilterQuery = (filters = {}) => {
     return query;
 };
 
-export const createDeliveryJob = async (jobData) => {
+export const createDeliveryJob = async (jobData, { session } = {}) => {
     const payload = {
         advisorId: toObjectId(jobData.advisorId, "advisorId"),
         campaignId: toObjectId(jobData.campaignId, "campaignId"),
@@ -139,6 +141,7 @@ export const createDeliveryJob = async (jobData) => {
         scheduledAt: jobData.scheduledAt ? new Date(jobData.scheduledAt) : null,
         idempotencyKey: jobData.idempotencyKey ?? null,
         attempts: 0,
+        outcomeUncertain: false,
         simulated: jobData.simulated ?? true
     };
 
@@ -152,7 +155,9 @@ export const createDeliveryJob = async (jobData) => {
         scheduledAt: payload.scheduledAt
     };
 
-    const existing = await DeliveryJob.findOne(duplicateFilter).lean();
+    const existingQuery = DeliveryJob.findOne(duplicateFilter);
+    if (session) existingQuery.session(session);
+    const existing = await existingQuery.lean();
 
     if (existing) {
         throw new AppError(
@@ -163,6 +168,11 @@ export const createDeliveryJob = async (jobData) => {
     }
 
     try {
+        if (session) {
+            const [created] = await DeliveryJob.create([payload], { session });
+            return serializeDeliveryJob(created);
+        }
+
         const created = await DeliveryJob.create(payload);
         return serializeDeliveryJob(created);
     } catch (error) {
@@ -180,13 +190,51 @@ export const createDeliveryJob = async (jobData) => {
     }
 };
 
-export const findDeliveryJobById = async (id) => {
+export const findDeliveryJobById = async (id, { session } = {}) => {
     if (!Types.ObjectId.isValid(id)) {
         return null;
     }
 
-    const job = await DeliveryJob.findById(id).lean();
+    const query = DeliveryJob.findById(id);
+    if (session) query.session(session);
+    const job = await query.lean();
     return serializeDeliveryJob(job);
+};
+
+export const findDeliveryJobByIdempotencyKey = async (
+    idempotencyKey,
+    { session } = {}
+) => {
+    if (!idempotencyKey || typeof idempotencyKey !== "string") {
+        return null;
+    }
+
+    const query = DeliveryJob.findOne({ idempotencyKey: idempotencyKey.trim() });
+    if (session) query.session(session);
+    const job = await query.lean();
+    return serializeDeliveryJob(job);
+};
+
+export const countDeliveryJobsByStatus = async (filters = {}) => {
+    const { deliveryStatus: _ignored, ...scopeFilters } = filters;
+    const query = buildFilterQuery(scopeFilters);
+
+    const rows = await DeliveryJob.aggregate([
+        { $match: query },
+        { $group: { _id: "$deliveryStatus", count: { $sum: 1 } } }
+    ]);
+
+    const counts = Object.fromEntries(
+        DELIVERY_STATUSES.map((status) => [status, 0])
+    );
+
+    for (const row of rows) {
+        if (row._id in counts) {
+            counts[row._id] = row.count;
+        }
+    }
+
+    return counts;
 };
 
 export const listDeliveryJobs = async (filters = {}, options = {}) => {
@@ -202,13 +250,14 @@ export const listDeliveryJobs = async (filters = {}, options = {}) => {
             : 20;
     const skip = (page - 1) * limit;
 
-    const [docs, total] = await Promise.all([
+    const [docs, total, statusCounts] = await Promise.all([
         DeliveryJob.find(query)
             .sort({ createdAt: -1, _id: -1 })
             .skip(skip)
             .limit(limit)
             .lean(),
-        DeliveryJob.countDocuments(query)
+        DeliveryJob.countDocuments(query),
+        countDeliveryJobsByStatus(filters)
     ]);
 
     return {
@@ -218,7 +267,8 @@ export const listDeliveryJobs = async (filters = {}, options = {}) => {
             page,
             limit,
             totalPages: Math.ceil(total / limit)
-        }
+        },
+        statusCounts
     };
 };
 
@@ -347,7 +397,7 @@ export const updateDeliveryJob = async (id, updateData = {}) => {
     return serializeDeliveryJob(updated);
 };
 
-export const recordProviderSuccess = async (id, result = {}) => {
+export const recordProviderSuccess = async (id, result = {}, { session } = {}) => {
     if (!Types.ObjectId.isValid(id)) {
         return null;
     }
@@ -364,19 +414,21 @@ export const recordProviderSuccess = async (id, result = {}) => {
                 provider: result.provider ?? null,
                 providerMessageId: result.providerMessageId ?? null,
                 simulated: result.simulated ?? true,
+                outcomeUncertain: false,
                 errorMessage: null
             }
         },
         {
             returnDocument: "after",
-            runValidators: true
+            runValidators: true,
+            ...(session ? { session } : {})
         }
     ).lean();
 
     return serializeDeliveryJob(updated);
 };
 
-export const recordProviderFailure = async (id, result = {}) => {
+export const recordProviderFailure = async (id, result = {}, { session } = {}) => {
     if (!Types.ObjectId.isValid(id)) {
         return null;
     }
@@ -393,12 +445,14 @@ export const recordProviderFailure = async (id, result = {}) => {
                 provider: result.provider ?? null,
                 providerMessageId: null,
                 simulated: result.simulated ?? true,
+                outcomeUncertain: Boolean(result.outcomeUncertain),
                 errorMessage: result.errorMessage ?? "Delivery processing failed."
             }
         },
         {
             returnDocument: "after",
-            runValidators: true
+            runValidators: true,
+            ...(session ? { session } : {})
         }
     ).lean();
 
@@ -413,13 +467,16 @@ export const retryFailedDeliveryJob = async (id) => {
     const retried = await DeliveryJob.findOneAndUpdate(
         {
             _id: new Types.ObjectId(String(id)),
-            deliveryStatus: "FAILED"
+            deliveryStatus: "FAILED",
+            outcomeUncertain: { $ne: true },
+            providerMessageId: null
         },
         {
             $set: {
                 deliveryStatus: "PENDING",
                 processingStartedAt: null,
                 providerMessageId: null,
+                outcomeUncertain: false,
                 errorMessage: null
             }
         },

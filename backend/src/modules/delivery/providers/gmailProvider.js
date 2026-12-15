@@ -1,6 +1,13 @@
 import nodemailer from "nodemailer";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UNCERTAIN_SMTP_CODES = new Set([
+    "ETIMEDOUT",
+    "ESOCKET",
+    "ECONNRESET",
+    "EPIPE",
+    "EAI_AGAIN"
+]);
 
 const sanitizeErrorMessage = (error, secretValues = []) => {
     let message = error?.message || "Gmail SMTP delivery failed.";
@@ -14,6 +21,33 @@ const sanitizeErrorMessage = (error, secretValues = []) => {
     return message.slice(0, 500);
 };
 
+const isUncertainSmtpError = (error) => {
+    if (error?.outcomeUncertain === true) return true;
+    if (error?.outcomeUncertain === false) return false;
+
+    const code = String(error?.code ?? "").toUpperCase();
+    if (UNCERTAIN_SMTP_CODES.has(code) || error?.name === "AbortError") {
+        return true;
+    }
+
+    if (code === "EAUTH" || code === "EENVELOPE" || code === "ECONNECTION") {
+        return false;
+    }
+
+    if (typeof error?.responseCode === "number" && error.responseCode >= 400) {
+        return false;
+    }
+
+    const message = String(error?.message ?? "").toLowerCase();
+    return (
+        message.includes("timeout") ||
+        message.includes("timed out") ||
+        message.includes("socket") ||
+        message.includes("hang up") ||
+        message.includes("connection reset")
+    );
+};
+
 export const sendGmailDelivery = async (job, options = {}) => {
     if (job.channel !== "EMAIL") {
         return {
@@ -21,6 +55,7 @@ export const sendGmailDelivery = async (job, options = {}) => {
             provider: "GMAIL_SMTP",
             simulated: false,
             providerMessageId: null,
+            outcomeUncertain: false,
             errorMessage: "Gmail provider only supports EMAIL deliveries."
         };
     }
@@ -32,6 +67,7 @@ export const sendGmailDelivery = async (job, options = {}) => {
             provider: "GMAIL_SMTP",
             simulated: false,
             providerMessageId: null,
+            outcomeUncertain: false,
             errorMessage: "A valid recipient email address is required."
         };
     }
@@ -43,6 +79,7 @@ export const sendGmailDelivery = async (job, options = {}) => {
             provider: "GMAIL_SMTP",
             simulated: false,
             providerMessageId: null,
+            outcomeUncertain: false,
             errorMessage: "Email body content is required."
         };
     }
@@ -56,6 +93,7 @@ export const sendGmailDelivery = async (job, options = {}) => {
             provider: "GMAIL_SMTP",
             simulated: false,
             providerMessageId: null,
+            outcomeUncertain: false,
             errorMessage: "Gmail SMTP credentials are not configured."
         };
     }
@@ -80,6 +118,7 @@ export const sendGmailDelivery = async (job, options = {}) => {
             provider: "GMAIL_SMTP",
             simulated: false,
             providerMessageId: info?.messageId ? String(info.messageId) : null,
+            outcomeUncertain: false,
             errorMessage: null
         };
     } catch (error) {
@@ -88,6 +127,7 @@ export const sendGmailDelivery = async (job, options = {}) => {
             provider: "GMAIL_SMTP",
             simulated: false,
             providerMessageId: null,
+            outcomeUncertain: isUncertainSmtpError(error),
             errorMessage: sanitizeErrorMessage(error, [pass])
         };
     }

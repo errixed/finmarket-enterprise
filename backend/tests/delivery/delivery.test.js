@@ -24,7 +24,7 @@ const repo = await import(
 const service = await import(
     "../../src/modules/delivery/services/deliveryService.js"
 );
-const { processDueDeliveries } = await import(
+const { processDueDeliveries, startDeliveryWorker, stopDeliveryWorker, isDeliveryWorkerRunning } = await import(
     "../../src/modules/delivery/services/deliveryWorker.js"
 );
 const {
@@ -56,6 +56,9 @@ const { default: Lead } = await import(
 );
 const { default: Campaign } = await import(
     "../../src/modules/campaigns/models/Campaign.js"
+);
+const { default: OutboxEvent } = await import(
+    "../../src/modules/automation/models/OutboxEvent.js"
 );
 
 let server;
@@ -335,7 +338,7 @@ before(async () => {
     }
 
     await mongoose.connection.db.dropDatabase();
-    await DeliveryJob.syncIndexes();
+    await Promise.all([DeliveryJob.syncIndexes(), OutboxEvent.syncIndexes()]);
 
     const app = express();
     app.use(express.json());
@@ -363,6 +366,7 @@ beforeEach(async () => {
     deliveryRateLimiter.reset();
     await Promise.all([
         DeliveryJob.deleteMany({}),
+        OutboxEvent.deleteMany({}),
         User.deleteMany({}),
         AdvisorProfile.deleteMany({}),
         AdvisorSpecialistAssignment.deleteMany({}),
@@ -1139,4 +1143,444 @@ test("8.8 Contracts: works independently with mocked external contracts", async 
     const sent = await service.processDelivery(queued._id, auth);
     assert.equal(sent.deliveryStatus, "SENT");
     assert.equal(sent.provider, "MOCK_EMAIL");
+});
+// ---------------------------------------------------------------------------
+// Phase III: Transactional Outbox, Admin Read-Only, Safety Guards & Worker
+// ---------------------------------------------------------------------------
+test("P3.1 Transactional Outbox: commits DELIVERY_QUEUED/SENT/FAILED with advisor ownerId, zero PII, and rolls back on failure", async () => {
+    const fx = await createFixtureSet();
+
+    // Assigned specialist queues an EMAIL delivery -> ownerId must be owning advisor's User._id
+    const queueRes = await apiRequest("/", {
+        method: "POST",
+        token: fx.tokens.specialist,
+        body: {
+            campaignId: fx.emailCampaignId,
+            leadId: String(fx.consentingLead._id),
+            channel: "EMAIL",
+            content: {
+                subject: "Specialist Outbox Test",
+                body: "Private body text that must never appear in outbox metadata"
+            }
+        }
+    });
+    assert.equal(queueRes.status, 201);
+    const emailJob = queueRes.body.data;
+    assert.equal(emailJob.recipientEmail, null);
+    assert.equal(emailJob.recipientSummary, "Authorized campaign lead");
+
+    const queuedOutbox = await OutboxEvent.findOne({
+        eventId: `delivery-queued:${emailJob._id}`
+    }).lean();
+    assert.ok(queuedOutbox, "DELIVERY_QUEUED outbox event must be committed");
+    assert.equal(queuedOutbox.eventType, "DELIVERY_QUEUED");
+    assert.equal(queuedOutbox.payload.entityType, "DELIVERY_JOB");
+    assert.equal(queuedOutbox.payload.entityId, emailJob._id);
+    assert.equal(
+        queuedOutbox.payload.ownerId,
+        String(fx.advisorUser._id),
+        "ownerId must be the owning advisor User ID, not specialist or AdvisorProfile ID"
+    );
+    assert.equal(queuedOutbox.payload.metadata.campaignId, fx.emailCampaignId);
+    const queuedJson = JSON.stringify(queuedOutbox.payload);
+    assert.ok(!queuedJson.includes(fx.consentingLead.email), "No recipient email in outbox");
+    assert.ok(!queuedJson.includes("Private body text"), "No message content in outbox");
+
+    // Process email delivery -> DELIVERY_SENT outbox event committed
+    const procRes = await apiRequest(`/${emailJob._id}/process`, {
+        method: "POST",
+        token: fx.tokens.specialist
+    });
+    assert.equal(procRes.status, 200);
+    assert.equal(procRes.body.data.deliveryStatus, "SENT");
+
+    const sentOutbox = await OutboxEvent.findOne({
+        eventId: `delivery-sent:${emailJob._id}:attempt-1`
+    }).lean();
+    assert.ok(sentOutbox, "DELIVERY_SENT outbox event must be committed");
+    assert.equal(sentOutbox.eventType, "DELIVERY_SENT");
+    assert.equal(sentOutbox.payload.ownerId, String(fx.advisorUser._id));
+    assert.equal(sentOutbox.payload.metadata.hasProviderMessageId, true);
+
+    // Failed attempts emit distinct deterministic eventIds per attempt
+    const advisorAuth = {
+        userId: String(fx.advisorUser._id),
+        role: "ADVISOR",
+        advisorId: String(fx.advisorProfile._id)
+    };
+    const fbJob = await service.queueDelivery(
+        {
+            campaignId: fx.facebookCampaignId,
+            channel: "FACEBOOK",
+            content: { body: "Outbox failure attempt tracking" }
+        },
+        advisorAuth
+    );
+
+    const fail1 = await service.processDelivery(fbJob._id, advisorAuth, {
+        providerOverride: "META_FACEBOOK",
+        pageId: "",
+        accessToken: ""
+    });
+    assert.equal(fail1.deliveryStatus, "FAILED");
+    const failOutbox1 = await OutboxEvent.findOne({
+        eventId: `delivery-failed:${fbJob._id}:attempt-1`
+    }).lean();
+    assert.ok(failOutbox1);
+    assert.equal(failOutbox1.payload.ownerId, String(fx.advisorUser._id));
+    assert.equal(failOutbox1.payload.metadata.outcomeUncertain, false);
+
+    await service.retryDelivery(fbJob._id, advisorAuth);
+    const fail2 = await service.processDelivery(fbJob._id, advisorAuth, {
+        providerOverride: "META_FACEBOOK",
+        pageId: "",
+        accessToken: ""
+    });
+    assert.equal(fail2.deliveryStatus, "FAILED");
+    const failOutbox2 = await OutboxEvent.findOne({
+        eventId: `delivery-failed:${fbJob._id}:attempt-2`
+    }).lean();
+    assert.ok(failOutbox2, "Second failure attempt must emit attempt-2 eventId");
+
+    // Transaction rollback: if outbox enqueue fails, DeliveryJob must NOT persist
+    const countBefore = await DeliveryJob.countDocuments({});
+    const outboxBefore = await OutboxEvent.countDocuments({});
+
+    setDeliveryContracts({
+        enqueueOutboxEvent: async () => {
+            throw new Error("Simulated outbox write failure");
+        }
+    });
+
+    await assert.rejects(
+        () =>
+            service.queueDelivery(
+                {
+                    campaignId: fx.facebookCampaignId,
+                    channel: "FACEBOOK",
+                    content: { body: "Must roll back completely" }
+                },
+                advisorAuth
+            ),
+        /Simulated outbox write failure/
+    );
+
+    assert.equal(await DeliveryJob.countDocuments({}), countBefore);
+    assert.equal(await OutboxEvent.countDocuments({}), outboxBefore);
+});
+
+test("P3.2 Admin Read-Only & Role Privacy: ADMIN views history/details, mutations return 403, raw emails hidden", async () => {
+    const fx = await createFixtureSet();
+
+    // Advisor queues an email delivery -> advisor sees raw recipientEmail
+    const advisorQueue = await apiRequest("/", {
+        method: "POST",
+        token: fx.tokens.advisor,
+        body: {
+            campaignId: fx.emailCampaignId,
+            leadId: String(fx.consentingLead._id),
+            channel: "EMAIL",
+            content: { subject: "Advisor View", body: "Advisor email content" }
+        }
+    });
+    assert.equal(advisorQueue.status, 201);
+    const jobId = advisorQueue.body.data._id;
+    assert.equal(advisorQueue.body.data.recipientEmail, fx.consentingLead.email);
+    assert.equal(advisorQueue.body.data.recipientSummary, fx.consentingLead.email);
+
+    // Assigned specialist reads details -> raw email stripped
+    const specDetail = await apiRequest(`/${jobId}`, {
+        token: fx.tokens.specialist
+    });
+    assert.equal(specDetail.status, 200);
+    assert.equal(specDetail.body.data.recipientEmail, null);
+    assert.equal(specDetail.body.data.recipientSummary, "Authorized campaign lead");
+
+    // Admin reads history -> sees all jobs, statusCounts, safe providerStatus, no raw emails
+    const adminHistory = await apiRequest("/", { token: fx.tokens.admin });
+    assert.equal(adminHistory.status, 200);
+    assert.equal(adminHistory.body.data.length, 1);
+    assert.equal(adminHistory.body.data[0].recipientEmail, null);
+    assert.equal(adminHistory.body.statusCounts.PENDING, 1);
+    assert.equal(adminHistory.body.providerStatus.email.mode, "MOCK");
+    assert.equal(adminHistory.body.providerStatus.facebook.mode, "MOCK");
+    const statusJson = JSON.stringify(adminHistory.body.providerStatus);
+    assert.ok(!statusJson.includes("GMAIL_APP_PASSWORD"));
+    assert.ok(!statusJson.includes("META_ACCESS_TOKEN"));
+
+    // Admin reads details -> 200, no raw email
+    const adminDetail = await apiRequest(`/${jobId}`, {
+        token: fx.tokens.admin
+    });
+    assert.equal(adminDetail.status, 200);
+    assert.equal(adminDetail.body.data._id, jobId);
+    assert.equal(adminDetail.body.data.recipientEmail, null);
+
+    // Admin mutations are rejected with 403
+    const adminCreate = await apiRequest("/", {
+        method: "POST",
+        token: fx.tokens.admin,
+        body: {
+            campaignId: fx.facebookCampaignId,
+            channel: "FACEBOOK",
+            content: { body: "Admin should not queue" }
+        }
+    });
+    assert.equal(adminCreate.status, 403);
+
+    const adminProcess = await apiRequest(`/${jobId}/process`, {
+        method: "POST",
+        token: fx.tokens.admin
+    });
+    assert.equal(adminProcess.status, 403);
+
+    const adminRetry = await apiRequest(`/${jobId}/retry`, {
+        method: "POST",
+        token: fx.tokens.admin
+    });
+    assert.equal(adminRetry.status, 403);
+});
+
+test("P3.3 Safety Guards: rejects archived leads and blocks retry on uncertain provider outcomes", async () => {
+    const fx = await createFixtureSet();
+    const advisorAuth = {
+        userId: String(fx.advisorUser._id),
+        role: "ADVISOR",
+        advisorId: String(fx.advisorProfile._id)
+    };
+
+    // 1. Archive lead before queueing -> rejected 403 LEAD_ARCHIVED
+    await mongoose.connection.collection("leads").updateOne(
+        { _id: fx.consentingLead._id },
+        { $set: { isArchived: true, archivedAt: new Date() } }
+    );
+
+    const archivedQueue = await apiRequest("/", {
+        method: "POST",
+        token: fx.tokens.advisor,
+        body: {
+            campaignId: fx.emailCampaignId,
+            leadId: String(fx.consentingLead._id),
+            channel: "EMAIL",
+            content: { subject: "Archived", body: "Should not queue" }
+        }
+    });
+    assert.equal(archivedQueue.status, 403);
+    assert.equal(archivedQueue.body.error.code, "LEAD_ARCHIVED");
+
+    // Restore lead, queue job, then archive before processing -> blocked on process
+    await mongoose.connection.collection("leads").updateOne(
+        { _id: fx.consentingLead._id },
+        { $unset: { isArchived: "", archivedAt: "" } }
+    );
+
+    const queuedEmail = await service.queueDelivery(
+        {
+            campaignId: fx.emailCampaignId,
+            leadId: String(fx.consentingLead._id),
+            channel: "EMAIL",
+            content: { subject: "Will archive later", body: "Body" }
+        },
+        advisorAuth
+    );
+
+    await mongoose.connection.collection("leads").updateOne(
+        { _id: fx.consentingLead._id },
+        { $set: { isArchived: true, archivedAt: new Date() } }
+    );
+
+    await assert.rejects(
+        () => service.processDelivery(queuedEmail._id, advisorAuth),
+        (err) => err.statusCode === 403 && err.code === "LEAD_ARCHIVED"
+    );
+
+    // Restore lead for SMTP uncertain-outcome test
+    await mongoose.connection.collection("leads").updateOne(
+        { _id: fx.consentingLead._id },
+        { $unset: { isArchived: "", archivedAt: "" } }
+    );
+
+    // 2. Uncertain SMTP timeout sets outcomeUncertain=true and blocks retry
+    const smtpTimeoutJob = await service.queueDelivery(
+        {
+            campaignId: fx.emailCampaignId,
+            leadId: String(fx.consentingLead._id),
+            channel: "EMAIL",
+            content: { subject: "Timeout Test", body: "SMTP timeout scenario" }
+        },
+        advisorAuth
+    );
+
+    const timeoutFailed = await service.processDelivery(
+        smtpTimeoutJob._id,
+        advisorAuth,
+        {
+            providerOverride: "GMAIL_SMTP",
+            user: "advisor@example.com",
+            pass: "app-secret-pass",
+            transporter: {
+                sendMail: async () => {
+                    const err = new Error("SMTP socket timed out");
+                    err.code = "ETIMEDOUT";
+                    throw err;
+                }
+            }
+        }
+    );
+    assert.equal(timeoutFailed.deliveryStatus, "FAILED");
+    assert.equal(timeoutFailed.outcomeUncertain, true);
+
+    const blockedRetry = await apiRequest(`/${smtpTimeoutJob._id}/retry`, {
+        method: "POST",
+        token: fx.tokens.advisor
+    });
+    assert.equal(blockedRetry.status, 409);
+    assert.equal(blockedRetry.body.error.code, "UNCERTAIN_PROVIDER_OUTCOME");
+
+    // 3. Meta HTTP 503 is uncertain (retry blocked), while HTTP 400 is definite (retry allowed)
+    const fb503Job = await service.queueDelivery(
+        {
+            campaignId: fx.facebookCampaignId,
+            channel: "FACEBOOK",
+            content: { body: "Meta 503 uncertain" }
+        },
+        advisorAuth
+    );
+    const fb503Failed = await service.processDelivery(fb503Job._id, advisorAuth, {
+        providerOverride: "META_FACEBOOK",
+        pageId: "12345",
+        accessToken: "secret-meta-token",
+        fetchImpl: async () => ({
+            ok: false,
+            status: 503,
+            json: async () => ({ error: { message: "Temporary upstream outage" } })
+        })
+    });
+    assert.equal(fb503Failed.deliveryStatus, "FAILED");
+    assert.equal(fb503Failed.outcomeUncertain, true);
+    await assert.rejects(
+        () => service.retryDelivery(fb503Job._id, advisorAuth),
+        (err) => err.statusCode === 409 && err.code === "UNCERTAIN_PROVIDER_OUTCOME"
+    );
+
+    const fb400Job = await service.queueDelivery(
+        {
+            campaignId: fx.facebookCampaignId,
+            channel: "FACEBOOK",
+            content: { body: "Meta 400 definite reject" }
+        },
+        advisorAuth
+    );
+    const fb400Failed = await service.processDelivery(fb400Job._id, advisorAuth, {
+        providerOverride: "META_FACEBOOK",
+        pageId: "12345",
+        accessToken: "secret-meta-token",
+        fetchImpl: async () => ({
+            ok: false,
+            status: 400,
+            json: async () => ({ error: { message: "Invalid post parameter" } })
+        })
+    });
+    assert.equal(fb400Failed.deliveryStatus, "FAILED");
+    assert.equal(fb400Failed.outcomeUncertain, false);
+    const allowedRetry = await service.retryDelivery(fb400Job._id, advisorAuth);
+    assert.equal(allowedRetry.deliveryStatus, "PENDING");
+});
+
+test("P3.4 Automation Idempotency & Worker Restart / Revoked Specialist Recheck", async () => {
+    const fx = await createFixtureSet();
+
+    // 1. Repeated automation queueing with same idempotencyKey returns existing job without duplicates
+    const idemKey = `auto-rule-1:evt-${Date.now()}`;
+    const first = await service.queueDeliveryForAutomation({
+        advisorId: String(fx.advisorProfile._id),
+        campaignId: fx.emailCampaignId,
+        leadId: String(fx.consentingLead._id),
+        channel: "EMAIL",
+        idempotencyKey: idemKey,
+        content: { subject: "Auto Welcome", body: "Automated welcome message" }
+    });
+
+    const second = await service.queueDeliveryForAutomation({
+        advisorId: String(fx.advisorProfile._id),
+        campaignId: fx.emailCampaignId,
+        leadId: String(fx.consentingLead._id),
+        channel: "EMAIL",
+        idempotencyKey: idemKey,
+        content: { subject: "Auto Welcome", body: "Automated welcome message" }
+    });
+
+    assert.equal(second._id, first._id);
+    assert.equal(
+        await DeliveryJob.countDocuments({ idempotencyKey: idemKey }),
+        1
+    );
+    assert.equal(
+        await OutboxEvent.countDocuments({ eventId: `delivery-queued:${first._id}` }),
+        1
+    );
+
+    // Conflicting campaign with same idempotencyKey rejected with 409
+    await assert.rejects(
+        () =>
+            service.queueDeliveryForAutomation({
+                advisorId: String(fx.advisorProfile._id),
+                campaignId: fx.facebookCampaignId,
+                channel: "FACEBOOK",
+                idempotencyKey: idemKey,
+                content: { body: "Wrong target reuse" }
+            }),
+        (err) => err.statusCode === 409 && err.code === "DUPLICATE_DELIVERY"
+    );
+
+    // 2. Scheduled specialist job blocked by worker if specialist relationship is revoked
+    const specScheduled = await apiRequest("/", {
+        method: "POST",
+        token: fx.tokens.specialist,
+        body: {
+            campaignId: fx.facebookCampaignId,
+            channel: "FACEBOOK",
+            scheduledAt: new Date(Date.now() - 2_000).toISOString(),
+            content: { body: "Specialist scheduled job" }
+        }
+    });
+    assert.equal(specScheduled.status, 201);
+
+    await AdvisorSpecialistAssignment.updateOne(
+        { _id: fx.assignment._id },
+        { $set: { status: "REVOKED", revokedAt: new Date() } }
+    );
+
+    const run1 = await processDueDeliveries({ now: new Date() });
+    const specResult = run1.results.find(
+        (r) => r.jobId === specScheduled.body.data._id
+    );
+    assert.equal(specResult?.status, "SKIPPED");
+    assert.equal(specResult?.code, "ASSIGNMENT_REQUIRED");
+
+    const stillPending = await DeliveryJob.findById(
+        specScheduled.body.data._id
+    ).lean();
+    assert.equal(stillPending.deliveryStatus, "PENDING");
+
+    // First automation job WAS due and sent once; second worker run after restart must not resend
+    const autoAfterRun1 = await DeliveryJob.findById(first._id).lean();
+    assert.equal(autoAfterRun1.deliveryStatus, "SENT");
+    assert.equal(autoAfterRun1.attempts, 1);
+
+    // 3. Start, gracefully stop (async), and restart delivery worker
+    startDeliveryWorker({ intervalMs: 60_000 });
+    assert.equal(isDeliveryWorkerRunning(), true);
+    await stopDeliveryWorker();
+    assert.equal(isDeliveryWorkerRunning(), false);
+
+    startDeliveryWorker({ intervalMs: 60_000 });
+    assert.equal(isDeliveryWorkerRunning(), true);
+    await stopDeliveryWorker();
+    assert.equal(isDeliveryWorkerRunning(), false);
+
+    const run2 = await processDueDeliveries({ now: new Date() });
+    assert.equal(run2.processed, 0);
+    const autoAfterRestart = await DeliveryJob.findById(first._id).lean();
+    assert.equal(autoAfterRestart.attempts, 1);
 });

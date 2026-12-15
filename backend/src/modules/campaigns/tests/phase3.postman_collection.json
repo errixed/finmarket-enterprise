@@ -1,0 +1,199 @@
+{
+  "info": {
+    "name": "FinMarket Phase III M3 \u2014 Campaigns",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create template",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/campaigns/templates",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Phase III synthetic template\",\n  \"channel\": \"EMAIL\",\n  \"subject\": \"Fixture\",\n  \"body\": \"Synthetic message\",\n  \"isActive\": true\n}"
+        }
+      }
+    },
+    {
+      "name": "Create campaign",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/campaigns",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Phase III synthetic campaign\",\n  \"strategy\": \"NEWSLETTER\",\n  \"channel\": \"EMAIL\",\n  \"templateId\": \"{{templateId}}\",\n  \"audience\": {\n    \"interests\": [],\n    \"leadStatuses\": [\n      \"NEW\"\n    ]\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "Audience",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/campaigns/{{campaignId}}/audience"
+      }
+    },
+    {
+      "name": "Recipient selection (advisor or assigned specialist)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/campaigns/{{campaignId}}/recipients"
+      }
+    },
+    {
+      "name": "Assign accepted specialist",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/campaigns/{{campaignId}}/specialists",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"specialistUserId\": \"{{specialistUserId}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Schedule (future UTC ISO time)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/campaigns/{{campaignId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"SCHEDULED\",\n  \"scheduledAt\": \"{{scheduledAt}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Activate",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/campaigns/{{campaignId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"ACTIVE\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Remove specialist",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/campaigns/{{campaignId}}/specialists/{{specialistUserId}}"
+      }
+    },
+    {
+      "name": "Complete",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/campaigns/{{campaignId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "templateId",
+      "value": ""
+    },
+    {
+      "key": "campaignId",
+      "value": ""
+    },
+    {
+      "key": "specialistUserId",
+      "value": ""
+    },
+    {
+      "key": "scheduledAt",
+      "value": ""
+    }
+  ]
+}
