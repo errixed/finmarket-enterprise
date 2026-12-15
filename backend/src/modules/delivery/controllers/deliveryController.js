@@ -1,4 +1,5 @@
 import * as deliveryService from "../services/deliveryService.js";
+import { getSafeProviderStatus } from "../providers/providerRegistry.js";
 
 export const queueDelivery = async (req, res, next) => {
     try {
@@ -21,7 +22,9 @@ export const getDeliveryHistory = async (req, res, next) => {
         res.status(200).json({
             success: true,
             data: result.items,
-            pagination: result.pagination
+            pagination: result.pagination,
+            statusCounts: result.statusCounts,
+            providerStatus: getSafeProviderStatus()
         });
     } catch (error) {
         next(error);
@@ -36,7 +39,8 @@ export const getDeliveryById = async (req, res, next) => {
         );
         res.status(200).json({
             success: true,
-            data: job
+            data: job,
+            providerStatus: getSafeProviderStatus()
         });
     } catch (error) {
         next(error);

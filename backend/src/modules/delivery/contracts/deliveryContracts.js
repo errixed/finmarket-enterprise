@@ -6,6 +6,7 @@ import AdvisorProfile from "../../identity/models/AdvisorProfile.js";
 import AdvisorSpecialistAssignment from "../../identity/models/AdvisorSpecialistAssignment.js";
 import leadRepository from "../../leads/leadRepository.js";
 import campaignService from "../../campaigns/campaignService.js";
+import { enqueueEvent } from "../../automation/outbox/index.js";
 
 const { Types } = mongoose;
 
@@ -14,6 +15,82 @@ const isDbConnected = () => mongoose.connection.readyState === 1;
 const normalizeId = (value) => (value ? String(value) : null);
 
 const defaultEventListeners = new Set();
+
+const EVENT_ID_PREFIX = Object.freeze({
+    DELIVERY_QUEUED: "delivery-queued",
+    DELIVERY_SENT: "delivery-sent",
+    DELIVERY_FAILED: "delivery-failed"
+});
+
+export const buildDeliveryEventId = (eventType, deliveryJob) => {
+    const prefix = EVENT_ID_PREFIX[eventType] ?? "delivery-event";
+    const jobId = String(deliveryJob._id);
+
+    if (eventType === "DELIVERY_QUEUED") {
+        return `${prefix}:${jobId}`;
+    }
+
+    const attempt = Number.isInteger(deliveryJob.attempts) && deliveryJob.attempts > 0
+        ? deliveryJob.attempts
+        : 1;
+
+    return `${prefix}:${jobId}:attempt-${attempt}`;
+};
+
+export const buildDeliveryEventEnvelope = (
+    eventType,
+    deliveryJob,
+    { ownerUserId, extra = {} } = {}
+) => {
+    const metadata = {
+        deliveryJobId: String(deliveryJob._id),
+        advisorId: String(deliveryJob.advisorId),
+        leadId: deliveryJob.leadId ? String(deliveryJob.leadId) : null,
+        channel: deliveryJob.channel,
+        deliveryStatus: deliveryJob.deliveryStatus,
+        provider: deliveryJob.provider ?? null,
+        simulated: Boolean(deliveryJob.simulated),
+        attempts: Number(deliveryJob.attempts ?? 0)
+    };
+
+    if (deliveryJob.campaignId) {
+        metadata.campaignId = String(deliveryJob.campaignId);
+    }
+
+    if (extra.source) {
+        metadata.source = String(extra.source);
+    }
+
+    if (eventType === "DELIVERY_SENT") {
+        metadata.hasProviderMessageId = Boolean(deliveryJob.providerMessageId);
+    }
+
+    if (eventType === "DELIVERY_FAILED") {
+        metadata.outcomeUncertain = Boolean(deliveryJob.outcomeUncertain);
+    }
+
+    const occurredAt =
+        eventType === "DELIVERY_SENT" && deliveryJob.sentAt
+            ? new Date(deliveryJob.sentAt).toISOString()
+            : eventType === "DELIVERY_FAILED" && deliveryJob.lastAttemptAt
+              ? new Date(deliveryJob.lastAttemptAt).toISOString()
+              : deliveryJob.createdAt
+                ? new Date(deliveryJob.createdAt).toISOString()
+                : new Date().toISOString();
+
+    return {
+        eventId: buildDeliveryEventId(eventType, deliveryJob),
+        eventType,
+        entityType: "DELIVERY_JOB",
+        entityId: String(deliveryJob._id),
+        ownerId: String(ownerUserId),
+        ...(deliveryJob.campaignId
+            ? { campaignId: String(deliveryJob.campaignId) }
+            : {}),
+        metadata,
+        occurredAt
+    };
+};
 
 export const defaultDeliveryContracts = {
     async findLeadById(leadId) {
@@ -50,6 +127,37 @@ export const defaultDeliveryContracts = {
         }
 
         return null;
+    },
+
+    async findUserById(userId) {
+        if (!isDbConnected() || !Types.ObjectId.isValid(userId)) {
+            return null;
+        }
+
+        const user = await User.findById(userId)
+            .select("_id role isActive")
+            .lean();
+        return user
+            ? {
+                  _id: String(user._id),
+                  role: user.role,
+                  isActive: user.isActive !== false
+              }
+            : null;
+    },
+
+    async findAdvisorUserId(advisorId, { session } = {}) {
+        if (!isDbConnected() || !Types.ObjectId.isValid(advisorId)) {
+            return null;
+        }
+
+        const query = AdvisorProfile.findById(advisorId).select("userId");
+        if (session) {
+            query.session(session);
+        }
+
+        const profile = await query.lean();
+        return profile?.userId ? String(profile.userId) : null;
     },
 
     async hasAcceptedAssignment(advisorId, specialistUserId) {
@@ -183,28 +291,22 @@ export const defaultDeliveryContracts = {
         }
     },
 
-    async emitDeliveryEvent(eventType, deliveryJob, extra = {}) {
-        const event = {
-            eventId: `evt-${new Types.ObjectId().toString()}`,
-            eventType,
-            entityId: String(deliveryJob._id),
-            entityType: "DELIVERY_JOB",
-            ownerId: deliveryJob.createdByUserId
-                ? String(deliveryJob.createdByUserId)
-                : String(deliveryJob.advisorId),
-            metadata: {
-                deliveryJobId: String(deliveryJob._id),
-                advisorId: String(deliveryJob.advisorId),
-                campaignId: String(deliveryJob.campaignId),
-                leadId: deliveryJob.leadId ? String(deliveryJob.leadId) : null,
-                channel: deliveryJob.channel,
-                deliveryStatus: deliveryJob.deliveryStatus,
-                provider: deliveryJob.provider ?? null,
-                simulated: Boolean(deliveryJob.simulated),
-                ...extra
-            },
-            occurredAt: new Date().toISOString()
-        };
+    async enqueueOutboxEvent(event, { session } = {}) {
+        return enqueueEvent(event, { session });
+    },
+
+    async emitDeliveryEvent(eventType, deliveryJob, extra = {}, options = {}) {
+        const ownerUserId =
+            options.ownerUserId ??
+            (await this.findAdvisorUserId(deliveryJob.advisorId)) ??
+            String(deliveryJob.advisorId);
+
+        const event =
+            options.event ??
+            buildDeliveryEventEnvelope(eventType, deliveryJob, {
+                ownerUserId,
+                extra
+            });
 
         for (const listener of defaultEventListeners) {
             try {
