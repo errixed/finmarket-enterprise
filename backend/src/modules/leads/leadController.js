@@ -15,3 +15,8 @@ export async function update(req, res) {
     const data = await service.updateLead(req.params.id, req.body, req.auth);
     return res.json({ success: true, data });
 }
+
+export async function archive(req, res) {
+    const data = await service.archiveLead(req.params.id, req.auth);
+    return res.json({ success: true, data });
+}
