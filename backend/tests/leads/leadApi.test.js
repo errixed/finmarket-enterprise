@@ -1,6 +1,15 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import app from "../../src/app.js";
+import Lead from "../../src/modules/leads/models/Lead.js";
+import OutboxEvent from "../../src/modules/automation/models/OutboxEvent.js";
+import { runInTransaction } from "../../src/utils/runInTransaction.js";
+import { buildLeadEvent, publishLeadEvent } from "../../src/modules/leads/leadEvents.js";
+import { findMarketingEligibleLeads, findLeadForDelivery } from "../../src/modules/leads/leadService.js";
+import campaigns from "../../src/modules/campaigns/campaignService.js";
+import * as delivery from "../../src/modules/delivery/services/deliveryService.js";
+import { defaultDeliveryContracts } from "../../src/modules/delivery/contracts/deliveryContracts.js";
+import { validateRecipientConsentAndEligibility } from "../../src/modules/delivery/services/deliveryEligibility.js";
 import { randomUUID } from "node:crypto";
 import {
     connectTestDatabase,
@@ -11,6 +20,8 @@ import initializeIdentityModels from "../../src/config/initialize-identity-model
 let server;
 let base;
 let advisorToken;
+let advisorUserId;
+let advisorEmail;
 let secondAdvisorToken;
 let secondAdvisorId;
 let specialistToken;
@@ -26,6 +37,7 @@ before(async () => {
     await connectTestDatabase("leads");
 
     await initializeIdentityModels();
+    await Promise.all([Lead.init(), OutboxEvent.init()]);
 
     server = await new Promise(resolve => {
         const s = app.listen(
@@ -62,6 +74,8 @@ before(async () => {
     assert.equal(registration.status, 201);
 
     const registered = await registration.json();
+    advisorUserId = registered.data.user.id;
+    advisorEmail = email;
 
     sample.advisorId =
         registered.data.advisorProfile.id;
@@ -272,4 +286,123 @@ test("duplicate contacts are scoped to an advisor and lifecycle order is enforce
     assert.equal((await request(firstPath, "PATCH", { status: "CONSULTATION_REQUESTED" })).status, 200);
     assert.equal((await request(firstPath, "PATCH", { status: "CONVERTED" })).status, 200);
     assert.equal((await request(firstPath, "PATCH", { status: "CONTACTED" })).status, 400);
+});
+
+
+test("committed lead events use owner User ID, unique stable IDs and no contact details", async () => {
+    const input = {...sample, email: "events@example.com", phone: "555-0001", notes: "Synthetic private note"};
+    const created = await request("/leads", "POST", input);
+    assert.equal(created.status, 201);
+    const lead = created.body.data;
+    const path = `/leads/${lead._id}`;
+    const events = () => OutboxEvent.find({"payload.entityId": lead._id}).lean();
+    assert.equal((await events()).length, 1);
+    assert.equal((await request("/leads", "POST", input)).status, 409);
+    assert.equal((await request(path, "PATCH", {status: "CONVERTED"})).status, 400);
+    assert.equal((await events()).length, 1);
+    assert.equal((await request(path, "PATCH", {status: "CONTACTED"})).status, 200);
+    assert.equal((await request(path, "PATCH", {status: "CONSULTATION_REQUESTED"})).status, 200);
+    assert.equal((await request(path, "PATCH", {status: "CONSULTATION_REQUESTED", notes: "Updated"})).status, 200);
+    const recorded = await events();
+    assert.equal(recorded.length, 4);
+    assert.equal(recorded.filter(event => event.eventType === "CONSULTATION_REQUESTED").length, 1);
+    assert.equal(new Set(recorded.map(event => event.eventId)).size, 4);
+    for (const event of recorded) {
+        assert.equal(event.payload.ownerId, advisorUserId);
+        assert.notEqual(event.payload.ownerId, sample.advisorId);
+        assert.ok(event.payload.occurredAt);
+        assert.doesNotMatch(JSON.stringify(event.payload), /events@example|555-0001|Synthetic private note/);
+    }
+});
+
+test("business and outbox writes roll back together and retry IDs are stable", async () => {
+    const document = new Lead({...sample, email: "rollback@example.com"});
+    const entityId = String(document._id);
+    const now = new Date();
+    const event = buildLeadEvent("LEAD_CREATED", document, advisorUserId, now);
+    await assert.rejects(runInTransaction(async session => {
+        await document.save({session});
+        await publishLeadEvent("LEAD_CREATED", document, advisorUserId, now, session);
+        throw new Error("intentional test rollback");
+    }), /intentional test rollback/);
+    assert.equal(await Lead.countDocuments({_id: entityId}), 0);
+    assert.equal(await OutboxEvent.countDocuments({eventId: event.eventId}), 0);
+    assert.equal(buildLeadEvent("LEAD_CREATED", document, advisorUserId, now).eventId, event.eventId);
+    const first = await runInTransaction(async session => {
+        const retryDocument = new Lead({...sample, _id: entityId, email: "rollback@example.com"});
+        await retryDocument.save({session});
+        return publishLeadEvent("LEAD_CREATED", retryDocument, advisorUserId, now, session);
+    });
+    const repeated = await runInTransaction(session => publishLeadEvent("LEAD_CREATED", document, advisorUserId, now, session));
+    assert.equal(first.duplicate, false);
+    assert.equal(repeated.duplicate, true);
+    assert.equal(await OutboxEvent.countDocuments({eventId: event.eventId}), 1);
+});
+
+test("withdrawal and archival block marketing eligibility, preserve history and reject unrelated roles", async () => {
+    const created = await request("/leads", "POST", {...sample,email:"archive@example.com",marketingConsent:true});
+    assert.equal(created.status, 201);
+    const id = created.body.data._id;
+    const path = `/leads/${id}`;
+    const campaign = {advisorId:sample.advisorId, eligibleLeadIds:[id]};
+    const checkDelivery = () => validateRecipientConsentAndEligibility({
+        channel:"EMAIL",leadId:id,campaign,contracts:defaultDeliveryContracts
+    });
+    assert.ok(await checkDelivery());
+    assert.equal((await request(path, "DELETE", undefined, null)).status,401);
+    assert.equal((await request(path, "DELETE", undefined, specialistToken)).status,403);
+    assert.equal((await request(path, "DELETE", undefined, secondAdvisorToken)).status,404);
+    const withdrawal = await request(path,"PATCH",{marketingConsent:false});
+    assert.ok(withdrawal.body.data.unsubscribedAt);
+    await assert.rejects(checkDelivery(), error=>error.code==="MARKETING_CONSENT_REQUIRED");
+    assert.equal((await request(path,"PATCH",{marketingConsent:true})).status,200);
+    const removal = await request(path,"DELETE");
+    assert.equal(removal.status,200);
+    assert.ok(removal.body.data.archivedAt);
+    assert.equal(removal.body.data.marketingConsent,false);
+    assert.ok(removal.body.data.unsubscribedAt);
+    assert.equal((await request(path,"DELETE")).body.data.archivedAt,removal.body.data.archivedAt);
+    assert.equal((await request(path,"PATCH",{marketingConsent:true})).status,409);
+    assert.equal((await request("/leads?search=archive@example.com")).body.pagination.total,0);
+    assert.equal((await request("/leads?archived=true&search=archive@example.com")).body.pagination.total,1);
+    assert.equal((await request(path)).body.data.archivedAt,removal.body.data.archivedAt);
+    assert.equal(await findLeadForDelivery(id,sample.advisorId),null);
+    assert.ok(!(await findMarketingEligibleLeads(sample.advisorId)).some(lead=>String(lead._id)===id));
+    await assert.rejects(checkDelivery(), { statusCode: 403, code: "LEAD_ARCHIVED" });
+    assert.equal(await Lead.countDocuments({_id:id}),1);
+    const login=await request("/auth/login","POST",{email:advisorEmail,password:"TestPassword123!"},null);
+    assert.equal(login.status,200);
+    assert.equal((await request(path,"GET",undefined,login.body.data.token)).body.data.archivedAt,removal.body.data.archivedAt);
+});
+
+test("archiving a lead blocks an already queued mock email at processing time", async () => {
+    const advisorId = sample.advisorId;
+    const actor = { userId: advisorUserId, advisorId, role: "ADVISOR" };
+    const options = { env: { DELIVERY_EMAIL_PROVIDER: "mock", DELIVERY_FACEBOOK_PROVIDER: "mock" } };
+    const created = await request("/leads", "POST", {
+        ...sample, email: "pending-archive@example.com", interest: "Archive eligibility test", marketingConsent: true
+    });
+    assert.equal(created.status, 201);
+    const leadId = created.body.data._id;
+    const template = await campaigns.createTemplate({
+        advisorId, name: "Archive test template", channel: "EMAIL", subject: "Example", body: "Synthetic message."
+    });
+    const campaign = await campaigns.createCampaign({
+        advisorId, title: "Archive eligibility campaign", strategy: "RETIREMENT_PLANNING",
+        channel: "EMAIL", templateId: String(template._id),
+        audience: { interests: ["Archive eligibility test"], leadStatuses: ["NEW"] }
+    });
+    const campaignId = String(campaign._id);
+    await campaigns.updateCampaign({ advisorId, campaignId, payload: { status: "ACTIVE" } });
+    const job = await delivery.queueDelivery({
+        advisorId, campaignId, leadId, channel: "EMAIL",
+        content: { subject: "Example", body: "Synthetic message." }
+    }, actor, options);
+    assert.equal(job.deliveryStatus, "PENDING");
+    assert.equal((await request(`/leads/${leadId}`, "DELETE")).status, 200);
+    assert.equal((await campaigns.getAudience({ advisorId, campaignId })).count, 0);
+    await assert.rejects(
+        delivery.processDelivery(String(job._id), actor, options),
+        { statusCode: 403, code: "LEAD_ARCHIVED" }
+    );
 });

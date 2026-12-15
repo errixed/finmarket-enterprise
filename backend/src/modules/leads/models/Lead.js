@@ -65,6 +65,11 @@ const leadSchema = new mongoose.Schema(
             default: null
         },
 
+        archivedAt: {
+            type: Date,
+            default: null
+        },
+
         source: {
             type: String,
             enum: [
@@ -90,6 +95,7 @@ const leadSchema = new mongoose.Schema(
 );
 
 leadSchema.index({ advisorId: 1, status: 1 });
+leadSchema.index({ advisorId: 1, archivedAt: 1, createdAt: -1 });
 leadSchema.index({ advisorId: 1, source: 1, createdAt: -1 });
 leadSchema.index({ advisorId: 1, interest: 1 });
 leadSchema.index(
