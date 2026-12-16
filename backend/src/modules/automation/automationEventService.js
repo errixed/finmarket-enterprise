@@ -2,7 +2,11 @@ import automationRepository from "./automationRepository.js";
 import { createDefaultAdapters } from "./automationAdapters.js";
 import createExecutionService from "./automationExecutionService.js";
 import { forbidden } from "./automationAccess.js";
-import { selectMatchingRules, planExecution } from "./eventProcessor.js";
+import {
+    isLeadEventWithoutCampaign,
+    selectMatchingRules,
+    planExecution
+} from "./eventProcessor.js";
 import { parseEvent } from "./automationValidation.js";
 import AppError from "../../utils/AppError.js";
 import { RETRY_POLICY } from "./automationConstants.js";
@@ -87,7 +91,8 @@ export function createEventService({
             const candidates = await repository.findEnabledRulesForEvent({
                 ownerId: String(event.ownerId),
                 trigger: event.eventType,
-                campaignId: event.campaignId ? String(event.campaignId) : null
+                campaignId: event.campaignId ? String(event.campaignId) : null,
+                anyCampaign: isLeadEventWithoutCampaign(event)
             });
             const rules = selectMatchingRules(candidates, event);
 

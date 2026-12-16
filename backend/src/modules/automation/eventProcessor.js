@@ -10,18 +10,27 @@ const idOf = (value) => (value === null || value === undefined ? null : String(v
 export const isActionAllowedForTrigger = (trigger, action) =>
     TRIGGER_ACTION_COMPATIBILITY[trigger]?.includes(action) === true;
 
+export const isLeadEventWithoutCampaign = (event) =>
+    event.entityType === "LEAD" && !event.campaignId;
+
 // A rule matches an event when all of these hold:
 //  * the rule is enabled;
 //  * the rule's trigger equals the event type;
 //  * the rule belongs to the event's owner;
-//  * if the rule is tied to a campaign, the event is about that campaign;
+//  * if the rule is tied to a campaign, the event is about that campaign, or
+//    it is a lead event that names no campaign (leads belong to an advisor,
+//    so the rule's campaign only says which campaign sends the message);
 //  * the trigger/action pair is permitted (loop guard).
 export function ruleMatchesEvent(rule, event) {
     if (rule.enabled !== true) return false;
     if (rule.trigger !== event.eventType) return false;
     if (idOf(rule.ownerId) !== idOf(event.ownerId)) return false;
 
-    if (rule.campaignId && idOf(rule.campaignId) !== idOf(event.campaignId)) {
+    if (
+        rule.campaignId &&
+        !isLeadEventWithoutCampaign(event) &&
+        idOf(rule.campaignId) !== idOf(event.campaignId)
+    ) {
         return false;
     }
 

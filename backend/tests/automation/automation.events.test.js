@@ -462,6 +462,25 @@ describe("Automation event processing", () => {
             assert.ok(stored.lastExecutedAt);
         });
 
+        test("a real Lead event without a campaign still reaches the campaign's email rule", async () => {
+            delivery.calls.length = 0;
+
+            // Same shape as leadEvents.js: the Leads module names no campaign.
+            const result = await context.service.publishEvent({
+                eventId: "evt_lead_created_no_campaign",
+                eventType: "LEAD_CREATED",
+                entityType: "LEAD",
+                entityId: lead,
+                ownerId: advisor.userId,
+                metadata: { status: "NEW" }
+            });
+            const run = result.executions.find((item) => String(item.execution.automationRuleId) === welcomeRule._id);
+
+            assert.equal(run.execution.status, "COMPLETED");
+            assert.equal(delivery.calls.length, 1);
+            assert.equal(delivery.calls[0].campaignId, campaign, "sent under the rule's campaign");
+        });
+
         test("a successful action writes an audit event that cannot trigger anything", async () => {
             const audit = await ActivityEvent.findOne({
                 eventType: "AUTOMATION_EXECUTED",

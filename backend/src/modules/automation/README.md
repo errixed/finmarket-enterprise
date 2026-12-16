@@ -103,7 +103,8 @@ can never queue another delivery. An enabled email rule must name a campaign.
    `409 EVENT_ALREADY_PROCESSED` for simulation; trusted duplicates are
    reported as `duplicate: true`, and an unfinished event is resumed).
 4. Enabled rules of the same owner with the same trigger (and the same
-   campaign, if the rule has one) match.
+   campaign, if the rule has one) match. A lead event that names no campaign
+   also matches campaign rules; the message is sent under the rule's campaign.
 5. One execution is created per matching rule, `scheduledFor = occurredAt +
    delayMinutes`; due executions run right away, the rest wait for the worker.
 6. The event is marked `PROCESSED` (or `FAILED`).
