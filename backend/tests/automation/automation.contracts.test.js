@@ -91,7 +91,14 @@ describe("Automation contracts", () => {
 
             assert.equal(ruleMatchesEvent(bound, event({ campaignId: campaign })), true);
             assert.equal(ruleMatchesEvent(bound, event({ campaignId: randomObjectId() })), false);
-            assert.equal(ruleMatchesEvent(bound, event({ campaignId: null })), false);
+            assert.equal(ruleMatchesEvent(bound, event({ campaignId: null })), true, "a lead event without a campaign reaches campaign rules");
+            assert.equal(
+                ruleMatchesEvent(
+                    rule({ trigger: "CAMPAIGN_ACTIVATED", action: "CREATE_NOTIFICATION", campaignId: campaign }),
+                    event({ eventType: "CAMPAIGN_ACTIVATED", entityType: "CAMPAIGN", campaignId: null })
+                ),
+                false
+            );
             assert.equal(ruleMatchesEvent(rule(), event({ campaignId: campaign })), true, "unbound rules match any campaign");
         });
 

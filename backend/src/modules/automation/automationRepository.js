@@ -128,15 +128,17 @@ export const automationRepository = {
 
     // Enabled rules that react to this event type for this owner. A rule
     // tied to a campaign only reacts to events about that campaign.
-    async findEnabledRulesForEvent({ ownerId, trigger, campaignId }) {
+    async findEnabledRulesForEvent({ ownerId, trigger, campaignId, anyCampaign = false }) {
         return AutomationRule.find({
             ownerId: oid(ownerId),
             trigger,
             enabled: true,
-            $or: [
-                { campaignId: null },
-                ...(campaignId ? [{ campaignId: oid(campaignId) }] : [])
-            ]
+            ...(anyCampaign ? {} : {
+                $or: [
+                    { campaignId: null },
+                    ...(campaignId ? [{ campaignId: oid(campaignId) }] : [])
+                ]
+            })
         })
             .sort({ createdAt: 1, _id: 1 })
             .select("-__v")

@@ -228,9 +228,9 @@ export function createDeliveryLookupAdapter() {
 // Delivery requests (Member 4)
 // ---------------------------------------------------------------------------
 
-// Fields Delivery's queueing service accepts today. When Member 4 adds
-// idempotencyKey to the contract, add it here and nothing else changes.
+// Fields Delivery's automation queueing service accepts.
 const DELIVERY_ACCEPTED_FIELDS = [
+    "idempotencyKey",
     "advisorId",
     "campaignId",
     "leadId",
@@ -252,7 +252,7 @@ export function createDeliveryAdapter() {
         //   503  provider/service unavailable, safe to retry
         // Anything else is treated as an unknown outcome and not retried.
         async requestDelivery(request) {
-            const { queueDelivery } = await import("../delivery/services/deliveryService.js");
+            const { queueDeliveryForAutomation } = await import("../delivery/services/deliveryService.js");
 
             const payload = Object.fromEntries(
                 DELIVERY_ACCEPTED_FIELDS
@@ -260,7 +260,7 @@ export function createDeliveryAdapter() {
                     .map((field) => [field, request[field]])
             );
 
-            const job = await queueDelivery(payload);
+            const job = await queueDeliveryForAutomation(payload);
 
             return {
                 deliveryJobId: toId(job._id ?? job.id),

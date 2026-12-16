@@ -174,8 +174,8 @@ describe("Automation analytics", () => {
     test("simulated and executed actions are counted separately", async () => {
         const data = await summary(advisor);
 
-        assert.equal(data.simulatedActions.total, 1, "only the notification rule matched the simulation");
-        assert.deepEqual(data.simulatedActions.byAction, { CREATE_NOTIFICATION: 1 });
+        assert.equal(data.simulatedActions.total, 2, "both lead rules matched the simulation");
+        assert.deepEqual(data.simulatedActions.byAction, { CREATE_NOTIFICATION: 1, SEND_EMAIL: 1 });
 
         assert.equal(data.executedActions.byStatus.COMPLETED, 2);
         assert.equal(data.executedActions.total, 2);
